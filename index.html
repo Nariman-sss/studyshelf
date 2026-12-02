@@ -9,11 +9,114 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>StudyShelf</title>
+  <meta name="description" content="StudyShelf helps students search course books from Open Library, read available texts inside the portal, and build a personal reading list.">
+  <title>StudyShelf — Search Books</title>
+  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
 </head>
 <body>
-  <!-- Header, main content, and footer will be added in feature commits -->
-  <script src="app.js" defer></script>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">StudyShelf</a>
+      <nav aria-label="Main navigation">
+        <ul class="nav-list">
+          <li><a href="index.html" aria-current="page">Search</a></li>
+          <li><a href="my-list.html">My list <span id="nav-list-count" class="nav-count" hidden>0</span></a></li>
+          <li><a href="recommend.html">Recommend</a></li>
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Search -->
+    <section id="search" class="container section" aria-labelledby="search-title">
+      <h1 id="search-title">Find the right book for your course</h1>
+      <p class="lead">Search books by topic or title, read available editions directly inside the portal, and save picks to your study list.</p>
+
+      <form id="search-form" class="search-form" novalidate>
+        <div class="field grow">
+          <label for="q">Topic or title</label>
+          <input id="q" name="q" type="text" placeholder="For example: javascript" autocomplete="off" aria-describedby="q-error">
+          <p id="q-error" class="field-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="subject">Subject</label>
+          <select id="subject" name="subject">
+            <option value="">All subjects</option>
+            <option value="programming">Programming</option>
+            <option value="mathematics">Mathematics</option>
+            <option value="science">Science</option>
+            <option value="history">History</option>
+            <option value="education">Education</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="language">Language</label>
+          <select id="language" name="language">
+            <option value="">Any language</option>
+            <option value="eng">English</option>
+            <option value="rus">Русский</option>
+            <option value="kaz">Қазақша</option>
+          </select>
+        </div>
+        <button class="btn" type="submit">Search</button>
+      </form>
+
+      <div class="search-options">
+        <div id="topic-chips" class="topic-chips" role="group" aria-label="Quick study topics">
+          <span class="chips-label">Quick topics:</span>
+          <button type="button" class="chip-btn" data-topic="javascript">JavaScript</button>
+          <button type="button" class="chip-btn" data-topic="algorithms">Algorithms</button>
+          <button type="button" class="chip-btn" data-topic="databases">Databases</button>
+          <button type="button" class="chip-btn" data-topic="html css">HTML &amp; CSS</button>
+          <button type="button" class="chip-btn" data-topic="mathematics">Mathematics</button>
+          <button type="button" class="chip-btn" data-topic="pedagogy">Pedagogy</button>
+        </div>
+        <label class="checkbox-field" for="only-readable">
+          <input id="only-readable" name="onlyReadable" type="checkbox">
+          <span>Only books readable in portal</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Results and page states -->
+    <section id="results-section" class="container section" aria-labelledby="results-title">
+      <div class="results-toolbar">
+        <div>
+          <h2 id="results-title">Results</h2>
+          <p id="results-count" class="muted"></p>
+        </div>
+        <div class="sort-control">
+          <label for="sort-results">Sort by</label>
+          <select id="sort-results" name="sort">
+            <option value="relevance">Relevance</option>
+            <option value="readable-first">Readable in portal first</option>
+            <option value="year-desc">Newest first</option>
+            <option value="year-asc">Oldest first</option>
+            <option value="title-asc">Title (A–Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="status" class="status-box" role="status" aria-live="polite" hidden></div>
+      <div id="results" class="book-grid"></div>
+      <div class="results-more">
+        <button id="show-more-btn" type="button" class="btn-secondary" hidden>Show more</button>
+      </div>
+    </section>
+
+    </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>StudyShelf · PED 379 Web Programming · Midterm 2 · Book data from Open Library</p>
+    </div>
+  </footer>
 </body>
 </html>
+
