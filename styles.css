@@ -137,7 +137,7 @@ input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: var(--e
   text-decoration: none; cursor: pointer;
 } 
 .btn:hover { background: #2640c0; }
-.panel .btn { margin-top: 4px; }
+.panel .btn { margin-top: 4px; 
 .panel {
   display: flex; flex-direction: column; gap: 16px;
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px;
