@@ -1,3 +1,11 @@
+/*
+  Student Names: Shukirbek Omar, Takhmina, Nariman
+  Student IDs: 240116039, 240116063, 240116016
+  Course: PED 379 — Web Programming
+  Section: [Section number]
+  Assignment: Midterm 2 Project
+*/
+
 (() => {
   'use strict';
 
