@@ -10,7 +10,51 @@
   'use strict';
 
   // ===== ZONE 0: SHARED CONFIG, DOM REFERENCES & STATE =====
-  // ===== ZONE 1: SHARED FORM-VALIDATION ENGINE =====
+  // ===== ZONE 1 — SHARED FORM-VALIDATION ENGINE =====
+  // Owner: Nariman
+  // Used by the recommend form (Zone 6) and the reading plan form (Zone 5).
+
+  function setFieldError(input, errorEl, message) {
+    if (!input || !errorEl) return;
+    if (message) {
+      input.classList.add("is-invalid");
+      input.setAttribute("aria-invalid", "true");
+      errorEl.textContent = message;
+    } else {
+      input.classList.remove("is-invalid");
+      input.removeAttribute("aria-invalid");
+      errorEl.textContent = "";
+    }
+  }
+
+  function validateFields(rules) {
+    let firstInvalid = null;
+    for (const { input, errorEl, validate } of rules) {
+      const message = validate(input.value);
+      setFieldError(input, errorEl, message);
+      if (message && !firstInvalid) {
+        firstInvalid = input;
+      }
+    }
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return false;
+    }
+    return true;
+  }
+
+  function bindLiveErrorClear(rules) {
+    for (const { input, errorEl, validate } of rules) {
+      const eventName = input.tagName === "SELECT" || input.type === "date" ? "change" : "input";
+      input.addEventListener(eventName, () => {
+        if (!input.classList.contains("is-invalid")) return;
+        if (!validate(input.value)) {
+          setFieldError(input, errorEl, "");
+        }
+      });
+    }
+  }
+
   // ===== ZONE 2: SEARCH, BOOK CARDS & OPEN LIBRARY SEARCH API =====
   // ===== ZONE 3: LOCAL STORAGE, MY READING LIST & PAGE PROGRESS =====
   // ===== ZONE 4: BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
