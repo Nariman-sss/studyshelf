@@ -41,6 +41,43 @@
           <h1 id="recommend-title">Recommend a resource</h1>
           <p class="lead">Know a book that helped you in a course? Share it with your classmates. All fields are required.</p>
         </div>
+        <form id="recommend-form" class="panel" novalidate>
+          <div class="field">
+            <label for="name">Full name</label>
+            <input id="name" name="name" type="text" autocomplete="name" aria-describedby="name-error">
+            <p id="name-error" class="field-error" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" aria-describedby="email-error">
+            <p id="email-error" class="field-error" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="title">Book title</label>
+            <input id="title" name="title" type="text" aria-describedby="title-error">
+            <p id="title-error" class="field-error" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="course">Course</label>
+            <select id="course" name="course" aria-describedby="course-error">
+              <option value="">Choose a course</option>
+              <option value="Web Programming">Web Programming</option>
+              <option value="Databases">Databases</option>
+              <option value="Algorithms">Algorithms</option>
+              <option value="Pedagogy">Pedagogy</option>
+              <option value="Other">Other</option>
+            </select>
+            <p id="course-error" class="field-error" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="reason">Why do you recommend it?</label>
+            <textarea id="reason" name="reason" rows="4" aria-describedby="reason-hint reason-error"></textarea>
+            <p id="reason-hint" class="hint">At least 20 characters</p>
+            <p id="reason-error" class="field-error" aria-live="polite"></p>
+          </div>
+          <button class="btn" type="submit">Send recommendation</button>
+          <div id="form-success" class="alert alert--success" role="status" aria-live="polite" hidden></div>
+        </form>
       </div>
 
       <div class="recommendations-board" aria-labelledby="community-title">
@@ -48,6 +85,17 @@
           <div>
             <h2 id="community-title">Classmate Recommendations</h2>
             <p class="muted">Course picks shared by students on this device</p>
+          </div>
+          <div class="sort-control">
+            <label for="rec-course-filter">Filter by course</label>
+            <select id="rec-course-filter" name="recCourseFilter">
+              <option value="">All courses</option>
+              <option value="Web Programming">Web Programming</option>
+              <option value="Databases">Databases</option>
+              <option value="Algorithms">Algorithms</option>
+              <option value="Pedagogy">Pedagogy</option>
+              <option value="Other">Other</option>
+            </select>
           </div>
         </div>
         <div id="recommendations-list" class="rec-grid"></div>
