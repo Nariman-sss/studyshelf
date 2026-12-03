@@ -240,7 +240,15 @@ input.is-invalid, select.is-invalid, textarea.is-invalid { border-color: var(--e
 }
 .btn-primary-soft:hover { background: #2640c0; border-color: #2640c0; color: #fff; }
 
-
+/* ===== About & page intro ===== */
+.page-intro { padding-bottom: 8px; }
+.info-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 24px;
+}
+.inline-action { margin-top: auto; text-decoration: none; display: inline-flex; align-items: center; }
+.detail-list {
+  margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px;
+}
 
 /* ===== Footer ===== */
 .site-footer { margin-top: 64px; padding: 28px 0; background: var(--ink); color: #fff; font-size: 0.875rem; }

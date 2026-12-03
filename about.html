@@ -1,0 +1,93 @@
+<!--
+  Student Names:  Omar, Takhmina, Nariman
+  Student IDs: 240116039, 240116063, 240116016
+  Course: PED 379 — Web Programming
+  Section: [Section number]
+  Assignment: Midterm 2 Project
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Learn how StudyShelf works, which Open Library APIs power it, and who built it for PED 379 Web Programming.">
+  <title>StudyShelf — About</title>
+  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">StudyShelf</a>
+      <nav aria-label="Main navigation">
+        <ul class="nav-list">
+          <li><a href="index.html">Search</a></li>
+          <li><a href="my-list.html">My list <span id="nav-list-count" class="nav-count" hidden>0</span></a></li>
+          <li><a href="recommend.html">Recommend</a></li>
+          <li><a href="about.html" aria-current="page">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="container section page-intro" aria-labelledby="about-title">
+      <h1 id="about-title">About StudyShelf</h1>
+      <p class="lead">StudyShelf is a student-focused study resource hub built for PED 379 — Web Programming (Midterm 2 Project).</p>
+    </section>
+
+    <section class="container section" aria-labelledby="workflow-title">
+      <h2 id="workflow-title">How the Portal Works</h2>
+      <div class="info-grid">
+        <article class="panel">
+          <h3>1. Search &amp; Read Directly</h3>
+          <p class="muted">Query the Open Library catalog by topic, subject, or language. Open available editions directly in the built-in Internet Archive BookReader modal.</p>
+          <a class="btn-secondary inline-action" href="index.html">Go to Search</a>
+        </article>
+        <article class="panel">
+          <h3>2. Track Progress &amp; Plan</h3>
+          <p class="muted">Save books to your on-device reading list, update pages read, calculate daily page goals before an exam, and export <code>.ics</code> calendar reminders.</p>
+          <a class="btn-secondary inline-action" href="my-list.html">Open My List</a>
+        </article>
+        <article class="panel">
+          <h3>3. Share Recommendations</h3>
+          <p class="muted">Submit validated book recommendations for specific courses, upvote helpful classmate suggestions, and jump straight to searching recommended titles.</p>
+          <a class="btn-secondary inline-action" href="recommend.html">Recommend a Book</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="container section two-col" aria-labelledby="tech-title">
+      <article class="panel">
+        <h2 id="tech-title">Data Sources &amp; Privacy</h2>
+        <ul class="detail-list">
+          <li><strong>Open Library Search API:</strong> Live book search, subject/language filtering, median page counts, and digital availability.</li>
+          <li><strong>Open Library Works &amp; Covers API:</strong> Book descriptions, subject tags, official external links, and cover artwork.</li>
+          <li><strong>Internet Archive BookReader:</strong> Embedded reading view for public-domain works and previews for borrowable books.</li>
+          <li><strong>On-device storage:</strong> Your reading list, page progress, and recommendations stay locally in your browser's <code>localStorage</code> with no account or API keys required.</li>
+        </ul>
+      </article>
+
+      <article class="panel">
+        <h2>Project &amp; Team</h2>
+        <ul class="detail-list">
+          <li><strong>Course:</strong> PED 379 — Web Programming</li>
+          <li><strong>Assignment:</strong> Midterm 2 Project (Canva-to-Code)</li>
+          <li><strong>Stack:</strong> Semantic HTML5, external CSS3 (Flexbox &amp; Grid), Vanilla ES6+ JavaScript</li>
+          <li><strong>Team Members:</strong> Shukirbek Omar, Takhmina, Nariman</li>
+          <li><strong>Design Reference:</strong> <a href="https://www.canva.com/d/aD82sZ_Y15N4HIs" target="_blank" rel="noopener noreferrer">StudyShelf2 — Study Resource Hub Design (Canva)</a></li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>StudyShelf · PED 379 Web Programming · Midterm 2 · Book data from Open Library</p>
+    </div>
+  </footer>
+</body>
+</html>
