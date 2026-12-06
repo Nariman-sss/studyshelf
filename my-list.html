@@ -58,7 +58,39 @@
   <!-- Reading Plan section: Nariman adds it here -->
 
     </div>
+    <!-- Book details and in-portal reader modal -->
+    <dialog id="book-modal" class="book-modal" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-title">Book details</h2>
+          <p id="modal-subtitle" class="muted"></p>
+        </div>
+        <button id="modal-close-btn" type="button" class="btn-secondary modal-close" aria-label="Close book details">Close</button>
+      </div>
 
+      <div class="modal-body">
+        <div id="modal-meta" class="modal-meta"></div>
+        <div id="modal-status" class="status-box" role="status" aria-live="polite" hidden></div>
+        <p id="modal-description" class="modal-description"></p>
+        <div id="modal-subjects" class="modal-subjects"></div>
+        <div id="modal-links" class="modal-links"></div>
+
+        <div id="modal-reader-wrap" class="reader-wrap" hidden>
+          <div class="reader-toolbar">
+            <strong id="modal-reader-title">Read inside StudyShelf</strong>
+            <button id="modal-toggle-reader-btn" type="button" class="btn-secondary">Hide reader</button>
+          </div>
+          <p id="modal-reader-note" class="hint"></p>
+          <iframe id="modal-reader-frame" class="reader-frame" title="Embedded Open Library book reader" allowfullscreen loading="lazy"></iframe>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="modal-save-btn" type="button" class="btn-secondary">Save</button>
+        <button id="modal-recommend-btn" type="button" class="btn-secondary">Recommend this book</button>
+        <a id="modal-openlibrary-link" class="btn modal-external-link" href="#" target="_blank" rel="noopener noreferrer">Open on Open Library</a>
+      </div>
+    </dialog>
   </main>
 
   <footer class="site-footer">
