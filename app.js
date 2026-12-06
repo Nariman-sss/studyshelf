@@ -618,7 +618,85 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     els.navListCount.hidden = count === 0;
   }
   // ===== ZONE 4: BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
-  // ===== ZONE 5: READING PLAN CALCULATOR & .ICS EXPORT =====
+  // ===== ZONE 5 — READING PLAN CALCULATOR & .ICS EXPORT =====
+  // Owner: Nariman
+
+  function parseLocalDate(dateString) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) return null;
+    const [year, month, day] = dateString.split("-").map(Number);
+    const parsed = new Date(year, month - 1, day);
+    if (
+      parsed.getFullYear() !== year ||
+      parsed.getMonth() !== month - 1 ||
+      parsed.getDate() !== day
+    ) {
+      return null;
+    }
+    return parsed;
+  }
+
+  function getDaysUntil(dateString) {
+    const target = parseLocalDate(dateString);
+    if (!target) return null;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((target.getTime() - today.getTime()) / 86400000);
+  }
+
+  function formatLocalIsoDate(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function computeAndDisplayPlan(book, totalPages, daysLeft, minutesBudget) {
+    if (!els.planResult || !els.planActions) return;
+    const savedBook = state.readingList.find((item) => item.key === book.key);
+    const pagesRead = savedBook ? Math.min(savedBook.pagesRead || 0, totalPages) : 0;
+    const remainingPages = Math.max(0, totalPages - pagesRead);
+
+    if (remainingPages === 0) {
+      state.currentPlan = null;
+      els.planResult.textContent = `You’ve already finished all ${totalPages} pages of “${book.title}”!`;
+      els.planResult.hidden = false;
+      els.planActions.hidden = true;
+      return;
+    }
+
+    const pagesPerDay = Math.ceil(remainingPages / daysLeft);
+    const estimatedMinutes = pagesPerDay * MINUTES_PER_PAGE;
+    const pageUnit = pagesPerDay === 1 ? "page" : "pages";
+    const dayUnit = daysLeft === 1 ? "day" : "days";
+
+    const progressContext = pagesRead > 0
+      ? `${remainingPages} of ${totalPages} pages left over ${daysLeft} ${dayUnit}`
+      : `${totalPages} pages over ${daysLeft} ${dayUnit}`;
+
+    const paceNote = estimatedMinutes > minutesBudget
+      ? `(${progressContext}, ~${estimatedMinutes} min/day — consider raising your ${minutesBudget} min/day target).`
+      : `(${progressContext}, ~${estimatedMinutes} min/day — fits your ${minutesBudget} min/day goal).`;
+
+    const summaryText = `Read ${pagesPerDay} ${pageUnit} a day to finish “${book.title}” before your exam. ${paceNote}`;
+
+    state.currentPlan = {
+      bookKey: book.key,
+      bookTitle: book.title,
+      totalPages,
+      pagesRead,
+      remainingPages,
+      pagesPerDay,
+      estimatedMinutes,
+      daysLeft,
+      examDate: els.exam.value,
+      summaryText,
+    };
+
+    els.planResult.textContent = summaryText;
+    els.planResult.hidden = false;
+    els.planActions.hidden = false;
+  }
+
   // ===== ZONE 6 — RECOMMEND FORM & CLASSMATE RECOMMENDATIONS =====
   // Owner: Nariman
 
