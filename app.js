@@ -618,6 +618,10 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     els.navListCount.hidden = count === 0;
   }
 
+  function isBookSaved(key) {
+    return state.readingList.some((book) => book.key === key);
+  }
+
   function syncAllSaveButtons() {
     if (els.results) {
       const buttons = els.results.querySelectorAll("button[data-save-key]");
@@ -1101,6 +1105,8 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
       }
     }
   }
+
+
   // ===== ZONE 5 — READING PLAN CALCULATOR & .ICS EXPORT =====
   // Owner: Nariman
 
