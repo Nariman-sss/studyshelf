@@ -592,7 +592,7 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
   
   // ===== ZONE 3 — LOCAL STORAGE, MY READING LIST & PAGE PROGRESS =====
   // Owner: Takhmina
-    function loadFromStorage(key, fallback) {
+  function loadFromStorage(key, fallback) {
     try {
       const raw = window.localStorage.getItem(key);
       if (!raw) return fallback;
@@ -616,6 +616,298 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     const count = state.readingList.length;
     els.navListCount.textContent = String(count);
     els.navListCount.hidden = count === 0;
+  }
+
+  function syncAllSaveButtons() {
+    if (els.results) {
+      const buttons = els.results.querySelectorAll("button[data-save-key]");
+      for (const btn of buttons) {
+        const saved = isBookSaved(btn.dataset.saveKey);
+        btn.textContent = saved ? "Saved" : "Save";
+        btn.classList.toggle("is-saved", saved);
+        btn.setAttribute("aria-pressed", String(saved));
+      }
+    }
+
+    if (state.modalBook && els.modalSaveBtn) {
+      const modalSaved = isBookSaved(state.modalBook.key);
+      els.modalSaveBtn.textContent = modalSaved ? "Saved in My List" : "Save to My List";
+      els.modalSaveBtn.classList.toggle("is-saved", modalSaved);
+      els.modalSaveBtn.setAttribute("aria-pressed", String(modalSaved));
+    }
+  }
+
+  function toggleSaveBook(book) {
+    const existingIndex = state.readingList.findIndex((item) => item.key === book.key);
+    if (existingIndex >= 0) {
+      state.readingList.splice(existingIndex, 1);
+    } else {
+      state.readingList.unshift({
+        key: book.key,
+        title: book.title,
+        author: book.author,
+        year: book.year,
+        pages: book.pages,
+        pagesRead: 0,
+        coverId: book.coverId || null,
+        iaId: book.iaId || null,
+        ebookAccess: book.ebookAccess || "catalog",
+        status: "reading",
+      });
+    }
+    saveToStorage(STORAGE_KEYS.readingList, state.readingList);
+    updateNavListCount();
+    renderReadingList();
+    syncAllSaveButtons();
+    renderPlanBookOptions();
+  }
+  function renderReadingList() {
+    if (!els.readingList || !els.listEmpty) return;
+    updateFilterTabsUI();
+
+    if (state.readingList.length === 0) {
+      els.listEmpty.replaceChildren();
+      els.listEmpty.append("No saved books yet. ");
+      const searchLink = document.createElement("a");
+      searchLink.href = "index.html";
+      searchLink.textContent = "Search books";
+      els.listEmpty.appendChild(searchLink);
+      els.listEmpty.append(" and press Save to add them here.");
+      els.listEmpty.hidden = false;
+      els.readingList.replaceChildren();
+      return;
+    }
+
+    const filtered = state.readingList.filter((book) => {
+      if (state.listFilter === "all") return true;
+      return book.status === state.listFilter;
+    });
+
+    if (filtered.length === 0) {
+      const label = state.listFilter === "read" ? "Read" : "Reading";
+      els.listEmpty.textContent = `No books in “${label}” yet.`;
+      els.listEmpty.hidden = false;
+      els.readingList.replaceChildren();
+      return;
+    }
+
+    els.listEmpty.hidden = true;
+    const fragment = document.createDocumentFragment();
+
+    filtered.forEach((book, index) => {
+      const item = document.createElement("li");
+      item.className = "reading-item";
+
+      const top = document.createElement("div");
+      top.className = "reading-item-top";
+
+      const info = document.createElement("div");
+      info.className = "reading-info";
+
+      const titleEl = document.createElement("strong");
+      titleEl.textContent = book.title;
+      info.appendChild(titleEl);
+
+      const authorEl = document.createElement("div");
+      authorEl.className = "muted";
+      authorEl.textContent = book.author;
+      info.appendChild(authorEl);
+
+      const actions = document.createElement("div");
+      actions.className = "reading-actions";
+
+      const isRead = book.status === "read";
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = isRead ? "Read" : "Reading";
+      actions.appendChild(tag);
+
+      if (book.iaId && els.bookModal) {
+        const readBtn = document.createElement("button");
+        readBtn.type = "button";
+        readBtn.className = "btn-secondary";
+        readBtn.textContent = "Open";
+        readBtn.addEventListener("click", () => openBookModal(book, readBtn));
+        actions.appendChild(readBtn);
+      }
+
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "btn-secondary";
+      toggleBtn.textContent = isRead ? "Mark as reading" : "Mark as read";
+      toggleBtn.addEventListener("click", () => toggleBookReadStatus(book.key));
+      actions.appendChild(toggleBtn);
+
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "btn-secondary";
+      removeBtn.textContent = "Remove";
+      removeBtn.addEventListener("click", () => removeBookFromList(book.key));
+      actions.appendChild(removeBtn);
+
+      top.appendChild(info);
+      top.appendChild(actions);
+      item.appendChild(top);
+      item.appendChild(createReadingProgressSection(book, index));
+      fragment.appendChild(item);
+    });
+
+    els.readingList.replaceChildren(fragment);
+  }
+  function toggleBookReadStatus(key) {
+    const target = state.readingList.find((item) => item.key === key);
+    if (!target) return;
+    target.status = target.status === "read" ? "reading" : "read";
+    if (target.status === "read" && target.pages) {
+      target.pagesRead = target.pages;
+    }
+    saveToStorage(STORAGE_KEYS.readingList, state.readingList);
+    renderReadingList();
+    recalculatePlanIfActive(key);
+  }
+
+  function removeBookFromList(key) {
+    state.readingList = state.readingList.filter((item) => item.key !== key);
+    saveToStorage(STORAGE_KEYS.readingList, state.readingList);
+    updateNavListCount();
+    renderReadingList();
+    syncAllSaveButtons();
+    renderPlanBookOptions();
+    recalculatePlanIfActive(key);
+  }
+
+  function updateFilterTabsUI() {
+    if (!els.listFilters) return;
+    const totalCount = state.readingList.length;
+    const readCount = state.readingList.filter((item) => item.status === "read").length;
+    const readingCount = totalCount - readCount;
+    const counts = {
+      all: `All (${totalCount})`,
+      reading: `Reading (${readingCount})`,
+      read: `Read (${readCount})`,
+    };
+
+    const buttons = els.listFilters.querySelectorAll(".filter-tab");
+    for (const btn of buttons) {
+      const filter = btn.dataset.filter;
+      const isActive = filter === state.listFilter;
+      btn.textContent = counts[filter] || btn.textContent;
+      btn.classList.toggle("is-active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
+    }
+  }
+
+  function setupReadingListControls() {
+    if (!els.listFilters) return;
+    els.listFilters.addEventListener("click", (event) => {
+      const btn = event.target.closest(".filter-tab");
+      if (!btn) return;
+      state.listFilter = btn.dataset.filter || "all";
+      renderReadingList();
+    });
+  }
+  function updateBookProgress(key, nextPagesRead) {
+    const target = state.readingList.find((item) => item.key === key);
+    if (!target) return;
+
+    const cleanPages = Math.max(0, Math.floor(Number(nextPagesRead) || 0));
+    target.pagesRead = target.pages ? Math.min(cleanPages, target.pages) : cleanPages;
+
+    if (target.pages && target.pagesRead >= target.pages) {
+      target.status = "read";
+    } else if (target.status === "read" && target.pages && target.pagesRead < target.pages) {
+      target.status = "reading";
+    }
+
+    saveToStorage(STORAGE_KEYS.readingList, state.readingList);
+    renderReadingList();
+    recalculatePlanIfActive(key);
+  }
+
+  function focusPlanPagesForBook(bookKey) {
+    if (!els.planBook || !els.planPages) return;
+    els.planBook.value = bookKey;
+    syncPlanPagesForBook(bookKey);
+    els.planPages.focus();
+  }
+
+  function createReadingProgressSection(book, index) {
+    const wrap = document.createElement("div");
+    wrap.className = "reading-progress-wrap";
+
+    const meta = document.createElement("div");
+    meta.className = "reading-progress-meta";
+
+    const labelText = document.createElement("span");
+    const percentText = document.createElement("span");
+
+    if (book.pages) {
+      const pct = Math.min(100, Math.round((book.pagesRead / book.pages) * 100));
+      labelText.textContent = `Progress: ${book.pagesRead} / ${book.pages} pages`;
+      percentText.textContent = `${pct}%`;
+    } else {
+      labelText.textContent = `Pages read: ${book.pagesRead}`;
+      percentText.textContent = "Total pages not set";
+    }
+    meta.appendChild(labelText);
+    meta.appendChild(percentText);
+    wrap.appendChild(meta);
+
+    const progress = document.createElement("progress");
+    progress.className = "reading-progress";
+    if (book.pages) {
+      progress.max = book.pages;
+      progress.value = Math.min(book.pagesRead, book.pages);
+    } else {
+      progress.max = 100;
+      progress.value = book.pagesRead > 0 ? 50 : 0;
+    }
+    wrap.appendChild(progress);
+
+    const controls = document.createElement("div");
+    controls.className = "reading-progress-controls";
+
+    const inputId = `pages-read-${index}`;
+    const inputLabel = document.createElement("label");
+    inputLabel.className = "sr-only";
+    inputLabel.htmlFor = inputId;
+    inputLabel.textContent = `Pages read for ${book.title}`;
+    controls.appendChild(inputLabel);
+
+    const pagesInput = document.createElement("input");
+    pagesInput.id = inputId;
+    pagesInput.className = "reading-pages-input";
+    pagesInput.type = "number";
+    pagesInput.min = "0";
+    if (book.pages) pagesInput.max = String(book.pages);
+    pagesInput.value = String(book.pagesRead);
+    pagesInput.addEventListener("change", () => updateBookProgress(book.key, pagesInput.value));
+    pagesInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        updateBookProgress(book.key, pagesInput.value);
+      }
+    });
+    controls.appendChild(pagesInput);
+
+    const addTenBtn = document.createElement("button");
+    addTenBtn.type = "button";
+    addTenBtn.className = "btn-mini";
+    addTenBtn.textContent = "+10 pp";
+    addTenBtn.addEventListener("click", () => updateBookProgress(book.key, book.pagesRead + 10));
+    controls.appendChild(addTenBtn);
+
+    if (!book.pages && els.planForm) {
+      const setPagesBtn = document.createElement("button");
+      setPagesBtn.type = "button";
+      setPagesBtn.className = "btn-mini";
+      setPagesBtn.textContent = "Set pages";
+      setPagesBtn.addEventListener("click", () => focusPlanPagesForBook(book.key));
+      controls.appendChild(setPagesBtn);
+    }
+
+    wrap.appendChild(controls);
+    return wrap;
   }
   // ===== ZONE 4: BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
   // ===== ZONE 5 — READING PLAN CALCULATOR & .ICS EXPORT =====
@@ -1100,6 +1392,11 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
   function init() {
     // Omar: search wiring
     // Takhmina: nav counter, modal and list wiring
+        updateNavListCount();
+    if (els.readingList) {
+      renderReadingList();
+      setupReadingListControls();
+    }
     // Nariman: plan and recommend wiring
     if (els.recommendForm || els.recommendationsList) {
       renderRecommendations();
