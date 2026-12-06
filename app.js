@@ -222,7 +222,7 @@
     } else {
       input.classList.remove("is-invalid");
       input.removeAttribute("aria-invalid");
-      errorEl.textContent = "";
+      errorEl.textContent = ""; 
     }
   }
 
@@ -587,6 +587,85 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
         state.activeController = null;
       }
     }
+  }
+
+
+function syncActiveTopicChip(activeTopic) {
+    if (!els.topicChips) return;
+    const normalized = activeTopic.trim().toLowerCase();
+    const chips = els.topicChips.querySelectorAll(".chip-btn");
+    for (const chip of chips) {
+      const isMatch = chip.dataset.topic.toLowerCase() === normalized;
+      chip.classList.toggle("is-active", isMatch);
+      chip.setAttribute("aria-pressed", String(isMatch));
+    }
+  }
+
+  function setupSearchControls() {
+    const searchRules = [
+      {
+        input: els.q,
+        errorEl: els.qError,
+                validate: (val) => {
+          const text = val.trim();
+          if (!text && !els.subject.value) return "Please enter a topic or book title.";
+          if (text && text.length < MIN_QUERY_LENGTH) return `Enter at least ${MIN_QUERY_LENGTH} characters.`;
+          if (text && /^\d+$/.test(text)) return "Use a topic or title, not only digits.";
+          return "";
+        },
+      },
+    ];
+
+    bindLiveErrorClear(searchRules);
+    els.q.addEventListener("input", () => syncActiveTopicChip(els.q.value));
+
+    els.subject.addEventListener("change", () => {
+      if (els.subject.value) {
+        setFieldError(els.q, els.qError, "");
+      }
+    });
+
+    els.searchForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!validateFields(searchRules)) return;
+      searchBooks({
+        query: els.q.value.trim(),
+        subject: els.subject.value,
+        language: els.language.value,
+      });
+    });
+
+    els.topicChips.addEventListener("click", (event) => {
+      const chip = event.target.closest(".chip-btn");
+      if (!chip) return;
+      const topic = chip.dataset.topic || "";
+      els.q.value = topic;
+      setFieldError(els.q, els.qError, "");
+      syncActiveTopicChip(topic);
+      searchBooks({
+        query: topic,
+        subject: els.subject.value,
+        language: els.language.value,
+      });
+    });
+
+    if (els.onlyReadable) {
+      els.onlyReadable.addEventListener("change", () => {
+        state.visibleCount = PAGE_STEP;
+        renderVisibleSearchResults();
+      });
+    }
+
+    els.sortResults.addEventListener("change", () => {
+      if (state.searchResults.length > 0) {
+        renderVisibleSearchResults();
+      }
+    });
+
+    els.showMoreBtn.addEventListener("click", () => {
+      state.visibleCount += PAGE_STEP;
+      renderVisibleSearchResults();
+    });
   }
 
   
@@ -1611,6 +1690,20 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
   function init() {
     // Omar: search wiring
     // Takhmina: nav counter, modal and list wiring
+
+    if (els.searchForm) {
+      setupSearchControls();
+      const queryParam = new URLSearchParams(window.location.search).get("q");
+      const initialQuery = queryParam && queryParam.trim() ? queryParam.trim() : "javascript";
+      els.q.value = initialQuery;
+      syncActiveTopicChip(initialQuery);
+      searchBooks({
+        query: initialQuery,
+        subject: els.subject.value,
+        language: els.language.value,
+      });
+    }
+    
     setupModalControls();
     updateNavListCount();
     if (els.readingList) {
