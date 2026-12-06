@@ -2,7 +2,7 @@
   Student Names: Shukirbek Omar, Takhmina, Nariman
   Student IDs: 240116039, 240116063, 240116016
   Course: PED 379 — Web Programming
-  Section: [Section number]
+  Section: 04-P
   Assignment: Midterm 2 Project
 */
 
@@ -1643,7 +1643,7 @@ function syncActiveTopicChip(activeTopic) {
         errorEl: els.reasonError,
         validate: (val) => {
           const len = val.trim().length;
-          return len < 20 ? `Please write at least 20 characters (${len}/20).` : "";
+          return len < 30 ? `Please write at least 30 characters (${len}/30).` : "";
         },
       },
     ];
