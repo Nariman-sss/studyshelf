@@ -767,6 +767,103 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     setFieldError(els.planBook, els.planBookError, "");
   }
 
+  function recalculatePlanIfActive(updatedBookKey) {
+    if (!els.planForm || !state.currentPlan || state.currentPlan.bookKey !== updatedBookKey) return;
+    const book = findBookByKey(updatedBookKey);
+    const totalPages = Math.ceil(Number(els.planPages.value));
+    const daysLeft = getDaysUntil(els.exam.value);
+    const minutesBudget = Math.round(Number(els.minutes.value));
+    if (!book || !Number.isFinite(totalPages) || totalPages < 1 || !daysLeft || daysLeft < 1) return;
+    computeAndDisplayPlan(book, totalPages, daysLeft, minutesBudget);
+  }
+
+  function escapeIcsText(text) {
+    return String(text)
+      .replace(/\\/g, "\\\\")
+      .replace(/\n/g, "\\n")
+      .replace(/,/g, "\\,")
+      .replace(/;/g, "\\;");
+  }
+
+  function formatIcsLocalDateTime(date, hour, minute) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    const hh = String(hour).padStart(2, "0");
+    const mm = String(minute).padStart(2, "0");
+    return `${y}${m}${d}T${hh}${mm}00`;
+  }
+
+  function formatIcsUtcStamp(date) {
+    return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  }
+
+  function buildIcsContent(plan) {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const durationMinutes = Math.max(10, Math.min(plan.estimatedMinutes, 240));
+    const uid = `studyshelf-${Date.now()}@ped379.local`;
+
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//StudyShelf//PED 379 Reading Plan//EN",
+      "CALSCALE:GREGORIAN",
+      "BEGIN:VEVENT",
+      `UID:${uid}`,
+      `DTSTAMP:${formatIcsUtcStamp(now)}`,
+      `DTSTART:${formatIcsLocalDateTime(start, 19, 0)}`,
+      `DURATION:PT${durationMinutes}M`,
+      `RRULE:FREQ=DAILY;COUNT=${plan.daysLeft}`,
+      `SUMMARY:${escapeIcsText(`Read ${plan.bookTitle} (${plan.pagesPerDay} pages)`)}`,
+      `DESCRIPTION:${escapeIcsText(plan.summaryText)}`,
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ];
+    return `${lines.join("\r\n")}\r\n`;
+  }
+
+  function downloadPlanIcs() {
+    if (!state.currentPlan) return;
+    const icsData = buildIcsContent(state.currentPlan);
+    const blob = new Blob([icsData], { type: "text/calendar;charset=utf-8" });
+    const blobUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    link.download = "studyshelf-reading-plan.ics";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+  }
+
+  async function copyPlanSchedule() {
+    if (!state.currentPlan || !els.copyPlanBtn) return;
+    const text = `${state.currentPlan.summaryText} Exam date: ${state.currentPlan.examDate}.`;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error("Clipboard API unavailable");
+      }
+    } catch {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      temp.setAttribute("readonly", "");
+      temp.className = "sr-only";
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand("copy");
+      temp.remove();
+    }
+
+    const originalText = els.copyPlanBtn.textContent;
+    els.copyPlanBtn.textContent = "Copied!";
+    window.setTimeout(() => {
+      els.copyPlanBtn.textContent = originalText;
+    }, 1800);
+  }
+
   // ===== ZONE 6 — RECOMMEND FORM & CLASSMATE RECOMMENDATIONS =====
   // Owner: Nariman
 
