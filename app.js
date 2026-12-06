@@ -618,6 +618,10 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     els.navListCount.hidden = count === 0;
   }
 
+  function isBookSaved(key) {
+    return state.readingList.some((book) => book.key === key);
+  }
+
   function syncAllSaveButtons() {
     if (els.results) {
       const buttons = els.results.querySelectorAll("button[data-save-key]");
@@ -909,7 +913,222 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     wrap.appendChild(controls);
     return wrap;
   }
-  // ===== ZONE 4: BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
+  // ===== ZONE 4 — BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
+  // Owner: Takhmina
+
+  function recommendBookFromModal() {
+    if (!state.modalBook) return;
+    const titleToRecommend = state.modalBook.title;
+    closeBookModal();
+    window.location.href = `recommend.html?book=${encodeURIComponent(titleToRecommend)}`;
+  }
+
+  function openBookModal(book, triggerEl = null) {
+    if (!els.bookModal) return;
+    state.lastModalTrigger = triggerEl || document.activeElement;
+    state.modalBook = book;
+    els.modalTitle.textContent = book.title;
+    els.modalSubtitle.textContent = book.author;
+
+    els.modalMeta.replaceChildren();
+    if (book.year) els.modalMeta.appendChild(createBadge(String(book.year)));
+    if (book.pages) els.modalMeta.appendChild(createBadge(`${book.pages} pages`, "badge--catalog"));
+    els.modalMeta.appendChild(createAccessBadge(book));
+
+    els.modalOpenLibraryLink.href = book.key.startsWith("/")
+      ? `${OPEN_LIBRARY_BASE_URL}${book.key}`
+      : OPEN_LIBRARY_BASE_URL;
+
+    syncAllSaveButtons();
+    setReaderVisible(Boolean(book.iaId), book.iaId, book.ebookAccess);
+
+    if (typeof els.bookModal.showModal === "function") {
+      els.bookModal.showModal();
+    } else {
+      els.bookModal.setAttribute("open", "");
+    }
+    loadWorkDetailsIntoModal(book);
+  }
+
+  function closeBookModal() {
+    if (!els.bookModal) return;
+    if (state.modalController) {
+      state.modalController.abort();
+      state.modalController = null;
+    }
+    els.modalReaderFrame.src = "about:blank";
+    state.modalBook = null;
+    if (els.bookModal.open && typeof els.bookModal.close === "function") {
+      els.bookModal.close();
+    } else {
+      els.bookModal.removeAttribute("open");
+    }
+    if (state.lastModalTrigger && typeof state.lastModalTrigger.focus === "function") {
+      state.lastModalTrigger.focus();
+      state.lastModalTrigger = null;
+    }
+  }
+
+  function setupModalControls() {
+    if (!els.bookModal) return;
+    els.modalCloseBtn.addEventListener("click", closeBookModal);
+    els.bookModal.addEventListener("click", (event) => {
+      if (event.target === els.bookModal) {
+        closeBookModal();
+      }
+    });
+    els.bookModal.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      closeBookModal();
+    });
+    els.modalSaveBtn.addEventListener("click", () => {
+      if (state.modalBook) {
+        toggleSaveBook(state.modalBook);
+      }
+    });
+    els.modalRecommendBtn.addEventListener("click", recommendBookFromModal);
+    els.modalToggleReaderBtn.addEventListener("click", () => {
+      if (!state.modalBook || !state.modalBook.iaId) return;
+      const shouldShow = els.modalReaderFrame.hidden;
+      setReaderVisible(shouldShow, state.modalBook.iaId, state.modalBook.ebookAccess);
+    });
+  }
+    function formatSafeUrl(rawUrl) {
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return parsed.toString();
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  function extractDescription(rawDescription) {
+    if (typeof rawDescription === "string") return rawDescription.trim();
+    if (rawDescription && typeof rawDescription.value === "string") {
+      return rawDescription.value.trim();
+    }
+    return "";
+  }
+
+  async function loadWorkDetailsIntoModal(book) {
+    if (state.modalController) {
+      state.modalController.abort();
+    }
+
+    els.modalDescription.textContent = "";
+    els.modalSubjects.replaceChildren();
+    els.modalLinks.replaceChildren();
+
+    if (book.iaId) {
+      const archiveLink = document.createElement("a");
+      archiveLink.className = "modal-link-chip";
+      archiveLink.href = `${ARCHIVE_DETAILS_URL}/${encodeURIComponent(book.iaId)}`;
+      archiveLink.target = "_blank";
+      archiveLink.rel = "noopener noreferrer";
+      archiveLink.textContent = "Read on Archive.org";
+      els.modalLinks.appendChild(archiveLink);
+    }
+
+    if (!book.key.startsWith("/works/")) {
+      hideStatus(els.modalStatus);
+      els.modalDescription.textContent = "Additional catalog details are unavailable for this item.";
+      return;
+    }
+
+    const controller = new AbortController();
+    state.modalController = controller;
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, REQUEST_TIMEOUT_MS);
+
+    showStatus(els.modalStatus, {
+      type: "loading",
+      heading: "Loading details",
+      message: "Fetching description and resource links from Open Library…",
+    });
+
+    try {
+      const response = await fetch(`${OPEN_LIBRARY_BASE_URL}${book.key}.json`, {
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      hideStatus(els.modalStatus);
+
+      const description = extractDescription(data.description);
+      els.modalDescription.textContent = description || "No description provided in Open Library for this work.";
+
+      if (Array.isArray(data.subjects)) {
+        const fragment = document.createDocumentFragment();
+        for (const subject of data.subjects.slice(0, 6)) {
+          const pill = document.createElement("span");
+          pill.className = "subject-pill";
+          pill.textContent = String(subject);
+          fragment.appendChild(pill);
+        }
+        els.modalSubjects.replaceChildren(fragment);
+      }
+
+      if (Array.isArray(data.links)) {
+        for (const item of data.links.slice(0, 4)) {
+          const safeHref = item && item.url ? formatSafeUrl(item.url) : null;
+          if (!safeHref) continue;
+          const anchor = document.createElement("a");
+          anchor.className = "modal-link-chip";
+          anchor.href = safeHref;
+          anchor.target = "_blank";
+          anchor.rel = "noopener noreferrer";
+          anchor.textContent = item.title ? String(item.title) : "External resource";
+          els.modalLinks.appendChild(anchor);
+        }
+      }
+    } catch (error) {
+      if (error.name === "AbortError" && !timedOut) {
+        return;
+      }
+      showStatus(els.modalStatus, {
+        type: "error",
+        heading: "Details unavailable",
+        message: "Couldn’t load the full description from Open Library right now.",
+      });
+    } finally {
+      window.clearTimeout(timeoutId);
+      if (state.modalController === controller) {
+        state.modalController = null;
+      }
+    }
+  }
+
+  function setReaderVisible(visible, iaId, ebookAccess) {
+    if (!els.modalReaderWrap || !els.modalReaderFrame) return;
+    if (!iaId) {
+      els.modalReaderWrap.hidden = true;
+      els.modalReaderFrame.src = "about:blank";
+      return;
+    }
+
+    els.modalReaderWrap.hidden = false;
+    if (visible) {
+      els.modalReaderFrame.hidden = false;
+      els.modalReaderFrame.src = `${ARCHIVE_EMBED_URL}/${encodeURIComponent(iaId)}`;
+      els.modalToggleReaderBtn.textContent = "Hide reader";
+      els.modalReaderNote.textContent = ebookAccess === "public"
+        ? "Public digital edition loaded directly inside StudyShelf via Internet Archive BookReader."
+        : "Preview loaded via Internet Archive BookReader. Full borrowing requires a free Open Library / Archive.org account.";
+    } else {
+      els.modalReaderFrame.hidden = true;
+      els.modalReaderFrame.src = "about:blank";
+      els.modalToggleReaderBtn.textContent = "Show reader";
+    }
+  }
+
   // ===== ZONE 5 — READING PLAN CALCULATOR & .ICS EXPORT =====
   // Owner: Nariman
 
@@ -1392,7 +1611,8 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
   function init() {
     // Omar: search wiring
     // Takhmina: nav counter, modal and list wiring
-        updateNavListCount();
+    setupModalControls();
+    updateNavListCount();
     if (els.readingList) {
       renderReadingList();
       setupReadingListControls();
