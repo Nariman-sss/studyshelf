@@ -692,6 +692,86 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     els.recommendationsList.replaceChildren(fragment);
   }
 
+  function setupRecommendForm() {
+    if (!els.recommendForm) return;
+    const prefillTitle = new URLSearchParams(window.location.search).get("book");
+    if (prefillTitle && prefillTitle.trim()) {
+      els.title.value = prefillTitle.trim();
+      els.name.focus();
+    }
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const recommendRules = [
+      {
+        input: els.name,
+        errorEl: els.nameError,
+        validate: (val) => (val.trim().length < 2 ? "Please enter your full name." : ""),
+      },
+      {
+        input: els.email,
+        errorEl: els.emailError,
+        validate: (val) => (!emailPattern.test(val.trim())
+          ? "Enter a valid email, like name@example.com"
+          : ""),
+      },
+      {
+        input: els.title,
+        errorEl: els.titleError,
+        validate: (val) => (!val.trim() ? "Please enter a book title." : ""),
+      },
+      {
+        input: els.course,
+        errorEl: els.courseError,
+        validate: (val) => (!val ? "Please choose a course." : ""),
+      },
+      {
+        input: els.reason,
+        errorEl: els.reasonError,
+        validate: (val) => {
+          const len = val.trim().length;
+          return len < 20 ? `Please write at least 20 characters (${len}/20).` : "";
+        },
+      },
+    ];
+
+    bindLiveErrorClear(recommendRules);
+
+    els.recommendForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      els.formSuccess.hidden = true;
+      if (!validateFields(recommendRules)) return;
+
+      const submission = {
+        id: `rec-${Date.now()}`,
+        name: els.name.value.trim(),
+        email: els.email.value.trim(),
+        title: els.title.value.trim(),
+        course: els.course.value,
+        reason: els.reason.value.trim(),
+        helpfulCount: 1,
+        helpfulByUser: true,
+        submittedAt: new Date().toISOString(),
+      };
+
+      state.recommendations.unshift(submission);
+      saveToStorage(STORAGE_KEYS.recommendations, state.recommendations);
+      renderRecommendations();
+
+      els.recommendForm.reset();
+      for (const { input, errorEl } of recommendRules) {
+        setFieldError(input, errorEl, "");
+      }
+
+      els.formSuccess.textContent =
+        `Thank you! Your recommendation for “${submission.title}” (${submission.course}) was received.`;
+      els.formSuccess.hidden = false;
+    });
+
+    if (els.recCourseFilter) {
+      els.recCourseFilter.addEventListener("change", renderRecommendations);
+    }
+  }
+
 
   function init() {
     // Omar: search wiring
@@ -699,6 +779,7 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     // Nariman: plan and recommend wiring
     if (els.recommendForm || els.recommendationsList) {
       renderRecommendations();
+      setupRecommendForm();
     }
   }
 
