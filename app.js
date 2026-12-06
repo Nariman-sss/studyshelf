@@ -1106,6 +1106,28 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     }
   }
 
+  function setReaderVisible(visible, iaId, ebookAccess) {
+    if (!els.modalReaderWrap || !els.modalReaderFrame) return;
+    if (!iaId) {
+      els.modalReaderWrap.hidden = true;
+      els.modalReaderFrame.src = "about:blank";
+      return;
+    }
+
+    els.modalReaderWrap.hidden = false;
+    if (visible) {
+      els.modalReaderFrame.hidden = false;
+      els.modalReaderFrame.src = `${ARCHIVE_EMBED_URL}/${encodeURIComponent(iaId)}`;
+      els.modalToggleReaderBtn.textContent = "Hide reader";
+      els.modalReaderNote.textContent = ebookAccess === "public"
+        ? "Public digital edition loaded directly inside StudyShelf via Internet Archive BookReader."
+        : "Preview loaded via Internet Archive BookReader. Full borrowing requires a free Open Library / Archive.org account.";
+    } else {
+      els.modalReaderFrame.hidden = true;
+      els.modalReaderFrame.src = "about:blank";
+      els.modalToggleReaderBtn.textContent = "Show reader";
+    }
+  }
 
   // ===== ZONE 5 — READING PLAN CALCULATOR & .ICS EXPORT =====
   // Owner: Nariman
