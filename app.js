@@ -754,6 +754,58 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
 
     els.readingList.replaceChildren(fragment);
   }
+  function toggleBookReadStatus(key) {
+    const target = state.readingList.find((item) => item.key === key);
+    if (!target) return;
+    target.status = target.status === "read" ? "reading" : "read";
+    if (target.status === "read" && target.pages) {
+      target.pagesRead = target.pages;
+    }
+    saveToStorage(STORAGE_KEYS.readingList, state.readingList);
+    renderReadingList();
+    recalculatePlanIfActive(key);
+  }
+
+  function removeBookFromList(key) {
+    state.readingList = state.readingList.filter((item) => item.key !== key);
+    saveToStorage(STORAGE_KEYS.readingList, state.readingList);
+    updateNavListCount();
+    renderReadingList();
+    syncAllSaveButtons();
+    renderPlanBookOptions();
+    recalculatePlanIfActive(key);
+  }
+
+  function updateFilterTabsUI() {
+    if (!els.listFilters) return;
+    const totalCount = state.readingList.length;
+    const readCount = state.readingList.filter((item) => item.status === "read").length;
+    const readingCount = totalCount - readCount;
+    const counts = {
+      all: `All (${totalCount})`,
+      reading: `Reading (${readingCount})`,
+      read: `Read (${readCount})`,
+    };
+
+    const buttons = els.listFilters.querySelectorAll(".filter-tab");
+    for (const btn of buttons) {
+      const filter = btn.dataset.filter;
+      const isActive = filter === state.listFilter;
+      btn.textContent = counts[filter] || btn.textContent;
+      btn.classList.toggle("is-active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
+    }
+  }
+
+  function setupReadingListControls() {
+    if (!els.listFilters) return;
+    els.listFilters.addEventListener("click", (event) => {
+      const btn = event.target.closest(".filter-tab");
+      if (!btn) return;
+      state.listFilter = btn.dataset.filter || "all";
+      renderReadingList();
+    });
+  }
   // ===== ZONE 4: BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
   // ===== ZONE 5 — READING PLAN CALCULATOR & .ICS EXPORT =====
   // Owner: Nariman
@@ -1237,6 +1289,11 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
   function init() {
     // Omar: search wiring
     // Takhmina: nav counter, modal and list wiring
+        updateNavListCount();
+    if (els.readingList) {
+      renderReadingList();
+      setupReadingListControls();
+    }
     // Nariman: plan and recommend wiring
     if (els.recommendForm || els.recommendationsList) {
       renderRecommendations();
