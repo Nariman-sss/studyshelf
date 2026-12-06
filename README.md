@@ -3,8 +3,8 @@
 **Course:** PED 379 — Web Programming  
 **Assignment:** Midterm 2 Project  
 **Canva Design Reference:** [StudyShelf — Final design (desktop)](https://www.canva.com/d/9Hj3L4Xybkyhgyh)  
-**Live Application Link:** `[Add GitHub Pages / deployed URL before submission]`  
-**GitHub Repository:** `[Add public GitHub repository URL before submission]`
+**Live Application Link:** https://nariman-sss.github.io/studyshelf/  
+**GitHub Repository:** https://github.com/Nariman-sss/studyshelf
 
 ## 1. Project Concept
 
@@ -14,14 +14,22 @@
 
 | Student Name | Student ID | Section | Individual Role & Contributions |
 |---|---|---|---|
-|  Omar | `[ID 1]` | `[Section]` | Canva UI design, `index.html`, `about.html`, `favicon.svg`, base `styles.css` layout/tokens, Open Library Search API, topic chips, sorting, pagination |
-| Takhmina | `[ID 2]` | `[Section]` | `my-list.html`, `<dialog>` BookReader modal & Works API integration, `localStorage` reading list & page progress, Reading Plan calculator & `.ics`/clipboard export |
-| Nariman | `[ID 3]` | `[Section]` | `recommend.html`, shared client-side validation engine, Classmate Recommendations feed & course filtering, cross-page URL state, `README.md` & QA |
+| Shukirbek Omar | 240116039 | 04-P | Canva UI design, `index.html`, `about.html`, `favicon.svg`, base `styles.css` layout/tokens, Open Library Search API, search validation, topic chips, sorting, pagination |
+| Kudaibergen Takhmina | 240116063 | 04-P | `my-list.html` reading list, `<dialog>` details modal & Works API, Internet Archive BookReader, `localStorage` helpers, Save button, reading list filters & page progress, README features & API sections |
+| Nariman Gazizuly | 240116016 | 04-P | `recommend.html`, shared client-side validation engine, Classmate Recommendations board & course filter, Reading Plan form & calculator, `.ics` export & copy schedule, `AGENTS.md` & AI disclosure, release & QA |
+
+### Individual contributions (`git shortlog -sn --no-merges`)
+
+| Member | Commits |
+|---|---|
+| Shukirbek Omar | 21 |
+| Kudaibergen Takhmina | 16 |
+| Nariman Gazizuly | 15 (including the initial repository commit) |
 
 ## 3. Directory Structure
 
 ```text
-webka 2 mid/
+studyshelf/
 ├── index.html          # Search & Discover page + in-portal BookReader <dialog>
 ├── my-list.html        # My Reading List (filters + page progress) & Reading Plan calculator
 ├── recommend.html      # Resource recommendation form & Classmate Recommendations feed
