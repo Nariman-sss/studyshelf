@@ -592,7 +592,7 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
   
   // ===== ZONE 3 — LOCAL STORAGE, MY READING LIST & PAGE PROGRESS =====
   // Owner: Takhmina
-    function loadFromStorage(key, fallback) {
+  function loadFromStorage(key, fallback) {
     try {
       const raw = window.localStorage.getItem(key);
       if (!raw) return fallback;
@@ -617,6 +617,51 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     els.navListCount.textContent = String(count);
     els.navListCount.hidden = count === 0;
   }
+
+  function syncAllSaveButtons() {
+    if (els.results) {
+      const buttons = els.results.querySelectorAll("button[data-save-key]");
+      for (const btn of buttons) {
+        const saved = isBookSaved(btn.dataset.saveKey);
+        btn.textContent = saved ? "Saved" : "Save";
+        btn.classList.toggle("is-saved", saved);
+        btn.setAttribute("aria-pressed", String(saved));
+      }
+    }
+
+    if (state.modalBook && els.modalSaveBtn) {
+      const modalSaved = isBookSaved(state.modalBook.key);
+      els.modalSaveBtn.textContent = modalSaved ? "Saved in My List" : "Save to My List";
+      els.modalSaveBtn.classList.toggle("is-saved", modalSaved);
+      els.modalSaveBtn.setAttribute("aria-pressed", String(modalSaved));
+    }
+  }
+
+  function toggleSaveBook(book) {
+    const existingIndex = state.readingList.findIndex((item) => item.key === book.key);
+    if (existingIndex >= 0) {
+      state.readingList.splice(existingIndex, 1);
+    } else {
+      state.readingList.unshift({
+        key: book.key,
+        title: book.title,
+        author: book.author,
+        year: book.year,
+        pages: book.pages,
+        pagesRead: 0,
+        coverId: book.coverId || null,
+        iaId: book.iaId || null,
+        ebookAccess: book.ebookAccess || "catalog",
+        status: "reading",
+      });
+    }
+    saveToStorage(STORAGE_KEYS.readingList, state.readingList);
+    updateNavListCount();
+    renderReadingList();
+    syncAllSaveButtons();
+    renderPlanBookOptions();
+  }
+  
   // ===== ZONE 4: BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
   // ===== ZONE 5 — READING PLAN CALCULATOR & .ICS EXPORT =====
   // Owner: Nariman
