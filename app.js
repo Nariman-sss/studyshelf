@@ -697,6 +697,76 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     els.planActions.hidden = false;
   }
 
+  function appendBookOptions(container, books) {
+    for (const book of books) {
+      const option = document.createElement("option");
+      option.value = book.key;
+      option.textContent = book.pages ? `${book.title} (${book.pages} pages)` : book.title;
+      container.appendChild(option);
+    }
+  }
+
+  function hidePlanOutput() {
+    if (els.planResult) els.planResult.hidden = true;
+    if (els.planActions) els.planActions.hidden = true;
+    state.currentPlan = null;
+  }
+
+  function syncPlanPagesForBook(bookKey) {
+    if (!els.planPages || bookKey === state.selectedPlanBookKey) return;
+    state.selectedPlanBookKey = bookKey;
+    hidePlanOutput();
+
+    const book = findBookByKey(bookKey);
+    if (book && book.pages) {
+      els.planPages.value = String(book.pages);
+      setFieldError(els.planPages, els.planPagesError, "");
+    } else {
+      els.planPages.value = "";
+    }
+  }
+
+  function renderPlanBookOptions() {
+    if (!els.planBook) return;
+    const previousKey = els.planBook.value;
+    const savedKeys = new Set(state.readingList.map((b) => b.key));
+    const extraSearchBooks = state.searchResults.filter((b) => !savedKeys.has(b.key));
+
+    els.planBook.replaceChildren();
+
+    if (state.readingList.length === 0 && extraSearchBooks.length === 0) {
+      const emptyOption = document.createElement("option");
+      emptyOption.value = "";
+      emptyOption.textContent = "Search or save a book first";
+      els.planBook.appendChild(emptyOption);
+      state.selectedPlanBookKey = "";
+      return;
+    }
+
+    if (state.readingList.length > 0 && extraSearchBooks.length > 0) {
+      const savedGroup = document.createElement("optgroup");
+      savedGroup.label = "My Reading List";
+      appendBookOptions(savedGroup, state.readingList);
+
+      const searchGroup = document.createElement("optgroup");
+      searchGroup.label = "Recent Search Results";
+      appendBookOptions(searchGroup, extraSearchBooks);
+
+      els.planBook.appendChild(savedGroup);
+      els.planBook.appendChild(searchGroup);
+    } else if (state.readingList.length > 0) {
+      appendBookOptions(els.planBook, state.readingList);
+    } else {
+      appendBookOptions(els.planBook, extraSearchBooks);
+    }
+
+    const availableBooks = [...state.readingList, ...extraSearchBooks];
+    const hasPrevious = availableBooks.some((b) => b.key === previousKey);
+    els.planBook.value = hasPrevious ? previousKey : availableBooks[0].key;
+    syncPlanPagesForBook(els.planBook.value);
+    setFieldError(els.planBook, els.planBookError, "");
+  }
+
   // ===== ZONE 6 — RECOMMEND FORM & CLASSMATE RECOMMENDATIONS =====
   // Owner: Nariman
 
@@ -858,6 +928,9 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     if (els.recommendForm || els.recommendationsList) {
       renderRecommendations();
       setupRecommendForm();
+    }
+    if (els.planForm) {
+      renderPlanBookOptions();
     }
   }
 
