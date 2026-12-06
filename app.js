@@ -910,6 +910,14 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     return wrap;
   }
   // ===== ZONE 4: BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
+
+  function recommendBookFromModal() {
+    if (!state.modalBook) return;
+    const titleToRecommend = state.modalBook.title;
+    closeBookModal();
+    window.location.href = `recommend.html?book=${encodeURIComponent(titleToRecommend)}`;
+  }
+
   // ===== ZONE 5 — READING PLAN CALCULATOR & .ICS EXPORT =====
   // Owner: Nariman
 
