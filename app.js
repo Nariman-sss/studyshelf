@@ -909,13 +909,85 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     wrap.appendChild(controls);
     return wrap;
   }
-  // ===== ZONE 4: BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
+  // ===== ZONE 4 — BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
+  // Owner: Takhmina
 
   function recommendBookFromModal() {
     if (!state.modalBook) return;
     const titleToRecommend = state.modalBook.title;
     closeBookModal();
     window.location.href = `recommend.html?book=${encodeURIComponent(titleToRecommend)}`;
+  }
+
+  function openBookModal(book, triggerEl = null) {
+    if (!els.bookModal) return;
+    state.lastModalTrigger = triggerEl || document.activeElement;
+    state.modalBook = book;
+    els.modalTitle.textContent = book.title;
+    els.modalSubtitle.textContent = book.author;
+
+    els.modalMeta.replaceChildren();
+    if (book.year) els.modalMeta.appendChild(createBadge(String(book.year)));
+    if (book.pages) els.modalMeta.appendChild(createBadge(`${book.pages} pages`, "badge--catalog"));
+    els.modalMeta.appendChild(createAccessBadge(book));
+
+    els.modalOpenLibraryLink.href = book.key.startsWith("/")
+      ? `${OPEN_LIBRARY_BASE_URL}${book.key}`
+      : OPEN_LIBRARY_BASE_URL;
+
+    syncAllSaveButtons();
+    setReaderVisible(Boolean(book.iaId), book.iaId, book.ebookAccess);
+
+    if (typeof els.bookModal.showModal === "function") {
+      els.bookModal.showModal();
+    } else {
+      els.bookModal.setAttribute("open", "");
+    }
+    loadWorkDetailsIntoModal(book);
+  }
+
+  function closeBookModal() {
+    if (!els.bookModal) return;
+    if (state.modalController) {
+      state.modalController.abort();
+      state.modalController = null;
+    }
+    els.modalReaderFrame.src = "about:blank";
+    state.modalBook = null;
+    if (els.bookModal.open && typeof els.bookModal.close === "function") {
+      els.bookModal.close();
+    } else {
+      els.bookModal.removeAttribute("open");
+    }
+    if (state.lastModalTrigger && typeof state.lastModalTrigger.focus === "function") {
+      state.lastModalTrigger.focus();
+      state.lastModalTrigger = null;
+    }
+  }
+
+  function setupModalControls() {
+    if (!els.bookModal) return;
+    els.modalCloseBtn.addEventListener("click", closeBookModal);
+    els.bookModal.addEventListener("click", (event) => {
+      if (event.target === els.bookModal) {
+        closeBookModal();
+      }
+    });
+    els.bookModal.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      closeBookModal();
+    });
+    els.modalSaveBtn.addEventListener("click", () => {
+      if (state.modalBook) {
+        toggleSaveBook(state.modalBook);
+      }
+    });
+    els.modalRecommendBtn.addEventListener("click", recommendBookFromModal);
+    els.modalToggleReaderBtn.addEventListener("click", () => {
+      if (!state.modalBook || !state.modalBook.iaId) return;
+      const shouldShow = els.modalReaderFrame.hidden;
+      setReaderVisible(shouldShow, state.modalBook.iaId, state.modalBook.ebookAccess);
+    });
   }
 
   // ===== ZONE 5 — READING PLAN CALCULATOR & .ICS EXPORT =====
@@ -1397,10 +1469,11 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
   }
 
 
-  function init() {
+function init() {
     // Omar: search wiring
     // Takhmina: nav counter, modal and list wiring
-        updateNavListCount();
+    setupModalControls();
+    updateNavListCount();
     if (els.readingList) {
       renderReadingList();
       setupReadingListControls();
