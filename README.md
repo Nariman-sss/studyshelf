@@ -89,3 +89,20 @@ No build tools, package managers, or API keys are required.
 
 ### Option C: Public link on any device (GitHub Pages)
 Push the repository to GitHub and enable **Settings → Pages → Deploy from a branch (`main` / `/root`)** to get a public `https://<username>.github.io/<repo>/` URL.
+
+## 7. Moodle & GitHub Submission Checklist
+
+- [ ] Replace teammate names, student IDs, section number, GitHub URL, and live URL in `index.html`, `styles.css`, `app.js`, and `README.md`.
+- [ ] Verify every team member has meaningful, incremental commits in the public GitHub repository.
+- [ ] Run end-to-end manual tests in desktop and mobile views in a live browser.
+- [ ] Export a `.zip` archive of the exact same GitHub repository state for Moodle upload.
+
+## 8. AI Assistance Disclosure Statement
+
+In accordance with **PED 379 Academic Integrity & Responsible AI Use**, the team discloses the following assistance provided by an AI coding assistant during development:
+
+- **Planning & Requirements Review:** Checked project structure against the PED 379 Midterm 2 specification (`index.html`, `styles.css`, `app.js`, `README.md`, `AGENTS.md`, `assets/images/`) and mapped sections from the team's Canva design (`StudyShelf2 — Study Resource Hub Design`).
+- **Design Translation & Multi-Page Architecture:** Split the application into 4 connected pages (`index.html`, `my-list.html`, `recommend.html`, `about.html`) with shared navigation and refined `styles.css` to support search chips, portal-only reader filter, sort toolbar, filter tabs, reading progress controls, classmate recommendations cards, and an accessible `<dialog>` book reader modal while preserving the Canva color palette and typography tokens using pure HTML5 and external CSS3.
+- **JavaScript Implementation (`app.js`):** Generated and structured Vanilla ES6+ code for Open Library Search/Works API fetching with `AbortController` timeouts and loading/empty/error states, Internet Archive BookReader `<iframe>` embedding, `localStorage` persistence for reading lists/progress/recommendations, dynamic reading-plan recalculation, RFC 5545 `.ics` calendar export, and custom client-side form validation.
+- **Documentation:** Drafted `AGENTS.md` and `README.md` templates (including API documentation and this disclosure section).
+- **Student Ownership & Verification:** All team members reviewed the generated HTML, CSS, and JavaScript, tested the interface features, filled in team/course metadata, and prepared for individual oral technical defense of all code sections.
