@@ -303,6 +303,45 @@
     return parts.join(" ") || "books";
   }
 
+function showStatus(box, { type, heading, message, showRetry = false }) {
+    if (!box) return;
+    box.hidden = false;
+    box.className = type === "error" ? "status-box status--error" : "status-box";
+    box.replaceChildren();
+
+    if (type === "loading") {
+      const spinner = document.createElement("span");
+      spinner.className = "spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      box.appendChild(spinner);
+    }
+
+    const titleEl = document.createElement("strong");
+    titleEl.textContent = heading;
+    box.appendChild(titleEl);
+
+    const bodyEl = document.createElement("p");
+    bodyEl.textContent = message;
+    box.appendChild(bodyEl);
+
+    if (showRetry && state.lastSearchParams) {
+      const retryBtn = document.createElement("button");
+      retryBtn.type = "button";
+      retryBtn.className = "btn-secondary";
+      retryBtn.textContent = "Try again";
+      retryBtn.addEventListener("click", () => searchBooks(state.lastSearchParams));
+      box.appendChild(retryBtn);
+    }
+  }
+
+   function hideStatus(box) {
+    if (!box) return;
+    box.hidden = true;
+    box.className = "status-box";
+    box.replaceChildren();
+  }
+
+
    async function searchBooks(params) {
     if (!els.results) return;
     state.lastSearchParams = params;
@@ -373,7 +412,7 @@
       }
     }
   }
-  
+
   
   // ===== ZONE 3 — LOCAL STORAGE, MY READING LIST & PAGE PROGRESS =====
   // Owner: Takhmina
