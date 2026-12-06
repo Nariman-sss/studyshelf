@@ -864,6 +864,85 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     }, 1800);
   }
 
+  function setupPlanForm() {
+    if (!els.planForm) return;
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    els.exam.min = formatLocalIsoDate(tomorrow);
+
+    const planRules = [
+      {
+        input: els.planBook,
+        errorEl: els.planBookError,
+        validate: (val) => (!val || !findBookByKey(val) ? "Please select a book." : ""),
+      },
+      {
+        input: els.planPages,
+        errorEl: els.planPagesError,
+        validate: (val) => {
+          const pages = Number(val);
+          return !val.trim() || !Number.isFinite(pages) || pages < 1
+            ? "Enter the number of pages (at least 1)."
+            : "";
+        },
+      },
+      {
+        input: els.exam,
+        errorEl: els.examError,
+        validate: (val) => {
+          if (!val) return "Please choose your exam date.";
+          const days = getDaysUntil(val);
+          if (days === null || days < 1) return "Exam date must be after today.";
+          return "";
+        },
+      },
+      {
+        input: els.minutes,
+        errorEl: els.minutesError,
+        validate: (val) => {
+          const mins = Number(val);
+          return !val.trim() || !Number.isFinite(mins) || mins < 5 || mins > 300
+            ? "Enter between 5 and 300 minutes per day."
+            : "";
+        },
+      },
+    ];
+
+    bindLiveErrorClear(planRules);
+
+    els.planBook.addEventListener("change", () => {
+      syncPlanPagesForBook(els.planBook.value);
+    });
+
+    els.planForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      hidePlanOutput();
+      if (!validateFields(planRules)) return;
+
+      const book = findBookByKey(els.planBook.value);
+      const totalPages = Math.ceil(Number(els.planPages.value));
+      const daysLeft = getDaysUntil(els.exam.value);
+      const minutesBudget = Math.round(Number(els.minutes.value));
+
+      const savedBook = state.readingList.find((item) => item.key === book.key);
+      if (savedBook && !savedBook.pages) {
+        savedBook.pages = totalPages;
+        savedBook.pagesRead = Math.min(savedBook.pagesRead || 0, totalPages);
+        if (savedBook.pagesRead >= totalPages) {
+          savedBook.status = "read";
+        }
+        saveToStorage(STORAGE_KEYS.readingList, state.readingList);
+        renderReadingList();
+        renderPlanBookOptions();
+      }
+
+      computeAndDisplayPlan(book, totalPages, daysLeft, minutesBudget);
+    });
+
+    els.copyPlanBtn.addEventListener("click", copyPlanSchedule);
+    els.downloadIcsBtn.addEventListener("click", downloadPlanIcs);
+  }
+
   // ===== ZONE 6 — RECOMMEND FORM & CLASSMATE RECOMMENDATIONS =====
   // Owner: Nariman
 
@@ -1028,6 +1107,7 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     }
     if (els.planForm) {
       renderPlanBookOptions();
+      setupPlanForm();
     }
   }
 
