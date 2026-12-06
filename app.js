@@ -9,7 +9,206 @@
 (() => {
   'use strict';
 
-  // ===== ZONE 0: SHARED CONFIG, DOM REFERENCES & STATE =====
+  // ======================================================================
+  // ===== ZONE 0 — SHARED CONFIG, DOM REFERENCES & STATE =====
+  // Owners: Omar (API URLs, limits) · Takhmina (storage keys, els for list/modal) · Nariman (SEED_RECOMMENDATIONS, validation els).
+  // Shared block: change only through a Pull Request reviewed by all three members.
+  // ======================================================================
+  // 
+  
+    const OPEN_LIBRARY_SEARCH_URL = "https://openlibrary.org/search.json";
+  const OPEN_LIBRARY_BASE_URL = "https://openlibrary.org";
+  const OPEN_LIBRARY_COVER_URL = "https://covers.openlibrary.org/b/id";
+  const ARCHIVE_DETAILS_URL = "https://archive.org/details";
+  const ARCHIVE_EMBED_URL = "https://archive.org/embed";
+
+  const STORAGE_KEYS = {
+    readingList: "studyshelf_reading_list_v1",
+    recommendations: "studyshelf_recommendations_v1",
+    recentSearch: "studyshelf_recent_search_v1",
+  };
+
+  const SEARCH_LIMIT = 12;
+  const PAGE_STEP = 4;
+  const MIN_QUERY_LENGTH = 3;
+  const REQUEST_TIMEOUT_MS = 10000;
+  const MINUTES_PER_PAGE = 2;
+  const COVER_TONE_COUNT = 5;
+
+  const SUBJECT_LABELS = {
+    programming: "Programming",
+    mathematics: "Mathematics",
+    science: "Science",
+    history: "History",
+    education: "Education",
+  };
+
+  const LANGUAGE_LABELS = {
+    eng: "English",
+    rus: "Русский",
+    kaz: "Қазақша",
+  };
+
+  const SEED_RECOMMENDATIONS = [
+    {
+      id: "seed-eloquent-js",
+      name: "Amina S.",
+      title: "Eloquent JavaScript",
+      course: "Web Programming",
+      reason: "Clear explanations of functions, DOM manipulation, and async JavaScript with practical exercises.",
+      helpfulCount: 5,
+      helpfulByUser: false,
+      submittedAt: "2026-11-12T10:00:00.000Z",
+    },
+    {
+      id: "seed-grokking-algos",
+      name: "Daniyar K.",
+      title: "Grokking Algorithms",
+      course: "Algorithms",
+      reason: "Illustrated step-by-step walkthroughs of sorting, recursion, and graph traversal before midterms.",
+      helpfulCount: 4,
+      helpfulByUser: false,
+      submittedAt: "2026-11-15T14:30:00.000Z",
+    },
+    {
+      id: "seed-designing-data",
+      name: "Madina T.",
+      title: "Database Systems",
+      course: "Databases",
+      reason: "Great reference for normalization, SQL joins, and indexing when preparing lab assignments.",
+      helpfulCount: 3,
+      helpfulByUser: false,
+      submittedAt: "2026-11-18T09:15:00.000Z",
+    },
+  ];
+
+  const els = {
+    navListCount: document.getElementById("nav-list-count"),
+    searchForm: document.getElementById("search-form"),
+    q: document.getElementById("q"),
+    qError: document.getElementById("q-error"),
+    subject: document.getElementById("subject"),
+    language: document.getElementById("language"),
+    topicChips: document.getElementById("topic-chips"),
+    onlyReadable: document.getElementById("only-readable"),
+    sortResults: document.getElementById("sort-results"),
+    resultsTitle: document.getElementById("results-title"),
+    resultsCount: document.getElementById("results-count"),
+    status: document.getElementById("status"),
+    results: document.getElementById("results"),
+    showMoreBtn: document.getElementById("show-more-btn"),
+    listFilters: document.getElementById("list-filters"),
+    listEmpty: document.getElementById("list-empty"),
+    readingList: document.getElementById("reading-list"),
+    planForm: document.getElementById("plan-form"),
+    planBook: document.getElementById("plan-book"),
+    planBookError: document.getElementById("plan-book-error"),
+    planPages: document.getElementById("plan-pages"),
+    planPagesError: document.getElementById("plan-pages-error"),
+    exam: document.getElementById("exam"),
+    examError: document.getElementById("exam-error"),
+    minutes: document.getElementById("minutes"),
+    minutesError: document.getElementById("minutes-error"),
+    planResult: document.getElementById("plan-result"),
+    planActions: document.getElementById("plan-actions"),
+    copyPlanBtn: document.getElementById("copy-plan-btn"),
+    downloadIcsBtn: document.getElementById("download-ics-btn"),
+    recommendForm: document.getElementById("recommend-form"),
+    name: document.getElementById("name"),
+    nameError: document.getElementById("name-error"),
+    email: document.getElementById("email"),
+    emailError: document.getElementById("email-error"),
+    title: document.getElementById("title"),
+    titleError: document.getElementById("title-error"),
+    course: document.getElementById("course"),
+    courseError: document.getElementById("course-error"),
+    reason: document.getElementById("reason"),
+    reasonError: document.getElementById("reason-error"),
+    formSuccess: document.getElementById("form-success"),
+    recCourseFilter: document.getElementById("rec-course-filter"),
+    recommendationsList: document.getElementById("recommendations-list"),
+    bookModal: document.getElementById("book-modal"),
+    modalTitle: document.getElementById("modal-title"),
+    modalSubtitle: document.getElementById("modal-subtitle"),
+    modalCloseBtn: document.getElementById("modal-close-btn"),
+    modalMeta: document.getElementById("modal-meta"),
+    modalStatus: document.getElementById("modal-status"),
+    modalDescription: document.getElementById("modal-description"),
+    modalSubjects: document.getElementById("modal-subjects"),
+    modalLinks: document.getElementById("modal-links"),
+    modalReaderWrap: document.getElementById("modal-reader-wrap"),
+    modalReaderNote: document.getElementById("modal-reader-note"),
+    modalToggleReaderBtn: document.getElementById("modal-toggle-reader-btn"),
+    modalReaderFrame: document.getElementById("modal-reader-frame"),
+    modalSaveBtn: document.getElementById("modal-save-btn"),
+    modalRecommendBtn: document.getElementById("modal-recommend-btn"),
+    modalOpenLibraryLink: document.getElementById("modal-openlibrary-link"),
+  };
+
+  function normalizeStoredReadingItem(item) {
+    if (!item || typeof item !== "object") return null;
+    const pages = Number.isInteger(item.pages) && item.pages > 0 ? item.pages : null;
+    const rawRead = Number.isFinite(Number(item.pagesRead)) ? Math.max(0, Math.floor(Number(item.pagesRead))) : 0;
+    const pagesRead = pages ? Math.min(rawRead, pages) : rawRead;
+    return {
+      key: String(item.key || ""),
+      title: String(item.title || "Untitled book"),
+      author: String(item.author || "Unknown author"),
+      year: Number.isInteger(item.year) ? item.year : null,
+      pages,
+      pagesRead,
+      coverId: Number.isInteger(item.coverId) ? item.coverId : null,
+      iaId: typeof item.iaId === "string" && item.iaId ? item.iaId : null,
+      ebookAccess: item.ebookAccess || "catalog",
+      status: item.status === "read" ? "read" : "reading",
+    };
+  }
+
+  function loadStoredReadingList() {
+    const raw = loadFromStorage(STORAGE_KEYS.readingList, []);
+    return raw.map(normalizeStoredReadingItem).filter((item) => item && item.key);
+  }
+
+  function loadStoredRecentSearch() {
+    const raw = loadFromStorage(STORAGE_KEYS.recentSearch, []);
+    return raw.map(normalizeStoredReadingItem).filter((item) => item && item.key);
+  }
+
+  function loadStoredRecommendations() {
+    const raw = loadFromStorage(STORAGE_KEYS.recommendations, null);
+    if (!raw || raw.length === 0) {
+      saveToStorage(STORAGE_KEYS.recommendations, SEED_RECOMMENDATIONS);
+      return SEED_RECOMMENDATIONS.map((item) => ({ ...item }));
+    }
+    return raw.map((item, idx) => ({
+      id: item.id || `rec-${idx}`,
+      name: String(item.name || "Student"),
+      title: String(item.title || "Untitled book"),
+      course: String(item.course || "Other"),
+      reason: String(item.reason || ""),
+      helpfulCount: Number.isFinite(Number(item.helpfulCount)) ? Number(item.helpfulCount) : 0,
+      helpfulByUser: Boolean(item.helpfulByUser),
+      submittedAt: item.submittedAt || new Date().toISOString(),
+    }));
+  }
+
+  const state = {
+    searchResults: loadStoredRecentSearch(),
+    totalFound: 0,
+    visibleCount: PAGE_STEP,
+    readingList: loadStoredReadingList(),
+    listFilter: "all",
+    recommendations: loadStoredRecommendations(),
+    activeController: null,
+    modalController: null,
+    lastSearchParams: null,
+    selectedPlanBookKey: "",
+    currentPlan: null,
+    modalBook: null,
+    lastModalTrigger: null,
+  };
+
+  
   // ===== ZONE 1 — SHARED FORM-VALIDATION ENGINE =====
   // Owner: Nariman
   // Used by the recommend form (Zone 6) and the reading plan form (Zone 5).
@@ -55,7 +254,127 @@
     }
   }
 
-  // ===== ZONE 2: SEARCH, BOOK CARDS & OPEN LIBRARY SEARCH API =====
+  // ======================================================================
+  // ===== ZONE 2 — SEARCH, BOOK CARDS & OPEN LIBRARY SEARCH API =====
+  // Owner: Omar (Shukirbek Omar)
+  // fetch + async/await + AbortController, loading/success/empty/error states, book cards, sorting, Show more, quick-topic chips.
+  // ======================================================================
+  // 
+  function resolveEbookAccess(doc) {
+    if (doc.ebook_access === "public" || doc.public_scan_b === true) return "public";
+    if (doc.ebook_access === "borrowable") return "borrowable";
+    return "catalog";
+  }
+
+  function normalizeBook(doc) {
+    const title = (doc.title || "Untitled book").trim();
+    const author = Array.isArray(doc.author_name) && doc.author_name.length > 0
+      ? doc.author_name.slice(0, 2).join(", ")
+      : "Unknown author";
+    const year = Number.isInteger(doc.first_publish_year) ? doc.first_publish_year : null;
+    const pages = Number.isInteger(doc.number_of_pages_median) && doc.number_of_pages_median > 0
+      ? doc.number_of_pages_median
+      : null;
+    const coverId = Number.isInteger(doc.cover_i) && doc.cover_i > 0 ? doc.cover_i : null;
+    const iaId = Array.isArray(doc.ia) && doc.ia.length > 0 ? String(doc.ia[0]) : null;
+    const ebookAccess = resolveEbookAccess(doc);
+    const key = doc.key || `${title.toLowerCase()}::${author.toLowerCase()}`;
+
+    return { key, title, author, year, pages, coverId, iaId, ebookAccess };
+  }
+
+  function findBookByKey(key) {
+    return (
+      state.readingList.find((book) => book.key === key) ||
+      state.searchResults.find((book) => book.key === key) ||
+      null
+    );
+  }
+
+  function buildSearchLabel({ query, subject, language }) {
+    const parts = [];
+    if (query) parts.push(`“${query}”`);
+    if (subject && SUBJECT_LABELS[subject]) {
+      parts.push(query ? `in ${SUBJECT_LABELS[subject]}` : SUBJECT_LABELS[subject]);
+    }
+    if (language && LANGUAGE_LABELS[language]) {
+      parts.push(`(${LANGUAGE_LABELS[language]})`);
+    }
+    return parts.join(" ") || "books";
+  }
+
+   async function searchBooks(params) {
+    if (!els.results) return;
+    state.lastSearchParams = params;
+    state.visibleCount = PAGE_STEP;
+
+    if (state.activeController) {
+      state.activeController.abort();
+    }
+
+    const controller = new AbortController();
+    state.activeController = controller;
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, REQUEST_TIMEOUT_MS);
+
+    els.resultsTitle.textContent = `Results for ${buildSearchLabel(params)}`;
+    els.resultsCount.textContent = "";
+    els.results.replaceChildren();
+    els.showMoreBtn.hidden = true;
+    showStatus(els.status, {
+      type: "loading",
+      heading: "Loading",
+      message: "Searching Open Library…",
+    });
+
+    const queryParts = [];
+    if (params.query) queryParts.push(params.query);
+    if (params.subject) queryParts.push(`subject:${params.subject}`);
+    if (params.language) queryParts.push(`language:${params.language}`);
+
+    const url = new URL(OPEN_LIBRARY_SEARCH_URL);
+    url.searchParams.set("q", queryParts.join(" "));
+    url.searchParams.set("limit", String(SEARCH_LIMIT));
+    url.searchParams.set(
+      "fields",
+      "key,title,author_name,first_publish_year,cover_i,number_of_pages_median,ia,ebook_access,public_scan_b,has_fulltext"
+    );
+
+    try {
+      const response = await fetch(url.toString(), { signal: controller.signal });
+      if (!response.ok) {
+        throw new Error(`Open Library responded with HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      state.searchResults = Array.isArray(data.docs) ? data.docs.map(normalizeBook) : [];
+      state.totalFound = Number.isInteger(data.numFound) ? data.numFound : state.searchResults.length;
+      saveToStorage(STORAGE_KEYS.recentSearch, state.searchResults);
+      renderVisibleSearchResults();
+    } catch (error) {
+      if (error.name === "AbortError" && !timedOut) {
+        return;
+      }
+      els.resultsCount.textContent = "";
+      els.results.replaceChildren();
+      els.showMoreBtn.hidden = true;
+      showStatus(els.status, {
+        type: "error",
+        heading: "Error",
+        message: "Couldn’t reach Open Library. Check your connection and try again.",
+        showRetry: true,
+      });
+    } finally {
+      window.clearTimeout(timeoutId);
+      if (state.activeController === controller) {
+        state.activeController = null;
+      }
+    }
+  }
+  
+  
   // ===== ZONE 3 — LOCAL STORAGE, MY READING LIST & PAGE PROGRESS =====
   // Owner: Takhmina
     function loadFromStorage(key, fallback) {
