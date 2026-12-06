@@ -806,6 +806,109 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
       renderReadingList();
     });
   }
+  function updateBookProgress(key, nextPagesRead) {
+    const target = state.readingList.find((item) => item.key === key);
+    if (!target) return;
+
+    const cleanPages = Math.max(0, Math.floor(Number(nextPagesRead) || 0));
+    target.pagesRead = target.pages ? Math.min(cleanPages, target.pages) : cleanPages;
+
+    if (target.pages && target.pagesRead >= target.pages) {
+      target.status = "read";
+    } else if (target.status === "read" && target.pages && target.pagesRead < target.pages) {
+      target.status = "reading";
+    }
+
+    saveToStorage(STORAGE_KEYS.readingList, state.readingList);
+    renderReadingList();
+    recalculatePlanIfActive(key);
+  }
+
+  function focusPlanPagesForBook(bookKey) {
+    if (!els.planBook || !els.planPages) return;
+    els.planBook.value = bookKey;
+    syncPlanPagesForBook(bookKey);
+    els.planPages.focus();
+  }
+
+  function createReadingProgressSection(book, index) {
+    const wrap = document.createElement("div");
+    wrap.className = "reading-progress-wrap";
+
+    const meta = document.createElement("div");
+    meta.className = "reading-progress-meta";
+
+    const labelText = document.createElement("span");
+    const percentText = document.createElement("span");
+
+    if (book.pages) {
+      const pct = Math.min(100, Math.round((book.pagesRead / book.pages) * 100));
+      labelText.textContent = `Progress: ${book.pagesRead} / ${book.pages} pages`;
+      percentText.textContent = `${pct}%`;
+    } else {
+      labelText.textContent = `Pages read: ${book.pagesRead}`;
+      percentText.textContent = "Total pages not set";
+    }
+    meta.appendChild(labelText);
+    meta.appendChild(percentText);
+    wrap.appendChild(meta);
+
+    const progress = document.createElement("progress");
+    progress.className = "reading-progress";
+    if (book.pages) {
+      progress.max = book.pages;
+      progress.value = Math.min(book.pagesRead, book.pages);
+    } else {
+      progress.max = 100;
+      progress.value = book.pagesRead > 0 ? 50 : 0;
+    }
+    wrap.appendChild(progress);
+
+    const controls = document.createElement("div");
+    controls.className = "reading-progress-controls";
+
+    const inputId = `pages-read-${index}`;
+    const inputLabel = document.createElement("label");
+    inputLabel.className = "sr-only";
+    inputLabel.htmlFor = inputId;
+    inputLabel.textContent = `Pages read for ${book.title}`;
+    controls.appendChild(inputLabel);
+
+    const pagesInput = document.createElement("input");
+    pagesInput.id = inputId;
+    pagesInput.className = "reading-pages-input";
+    pagesInput.type = "number";
+    pagesInput.min = "0";
+    if (book.pages) pagesInput.max = String(book.pages);
+    pagesInput.value = String(book.pagesRead);
+    pagesInput.addEventListener("change", () => updateBookProgress(book.key, pagesInput.value));
+    pagesInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        updateBookProgress(book.key, pagesInput.value);
+      }
+    });
+    controls.appendChild(pagesInput);
+
+    const addTenBtn = document.createElement("button");
+    addTenBtn.type = "button";
+    addTenBtn.className = "btn-mini";
+    addTenBtn.textContent = "+10 pp";
+    addTenBtn.addEventListener("click", () => updateBookProgress(book.key, book.pagesRead + 10));
+    controls.appendChild(addTenBtn);
+
+    if (!book.pages && els.planForm) {
+      const setPagesBtn = document.createElement("button");
+      setPagesBtn.type = "button";
+      setPagesBtn.className = "btn-mini";
+      setPagesBtn.textContent = "Set pages";
+      setPagesBtn.addEventListener("click", () => focusPlanPagesForBook(book.key));
+      controls.appendChild(setPagesBtn);
+    }
+
+    wrap.appendChild(controls);
+    return wrap;
+  }
   // ===== ZONE 4: BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
   // ===== ZONE 5 — READING PLAN CALCULATOR & .ICS EXPORT =====
   // Owner: Nariman
