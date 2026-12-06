@@ -441,6 +441,83 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     return card;
   }
 
+   function getFilteredAndSortedSearchResults() {
+    let items = [...state.searchResults];
+    if (els.onlyReadable && els.onlyReadable.checked) {
+      items = items.filter((book) => Boolean(book.iaId));
+    }
+
+    const mode = els.sortResults ? els.sortResults.value : "relevance";
+    if (mode === "readable-first") {
+      const rank = (book) => {
+        if (book.iaId && book.ebookAccess === "public") return 3;
+        if (book.iaId) return 2;
+        return 1;
+      };
+      return items.sort((a, b) => rank(b) - rank(a));
+    }
+    if (mode === "year-desc") {
+      return items.sort((a, b) => (b.year || -Infinity) - (a.year || -Infinity));
+    }
+    if (mode === "year-asc") {
+      return items.sort((a, b) => (a.year || Infinity) - (b.year || Infinity));
+    }
+    if (mode === "title-asc") {
+      return items.sort((a, b) => a.title.localeCompare(b.title));
+    }
+    return items;
+  }
+
+   function renderVisibleSearchResults() {
+    if (!els.results) return;
+
+    const filtered = getFilteredAndSortedSearchResults();
+    if (filtered.length === 0) {
+      els.resultsCount.textContent = "0 books shown";
+      els.results.replaceChildren();
+      els.showMoreBtn.hidden = true;
+
+      if (state.searchResults.length > 0 && els.onlyReadable && els.onlyReadable.checked) {
+        showStatus(els.status, {
+          type: "empty",
+          heading: "No in-portal readers in this batch",
+          message: "Uncheck “Only books readable in portal” or try another topic.",
+        });
+      } else {
+        const label = state.lastSearchParams?.query
+          ? `“${state.lastSearchParams.query}”`
+          : buildSearchLabel(state.lastSearchParams || {});
+        showStatus(els.status, {
+          type: "empty",
+          heading: "No results",
+          message: `No books found for ${label}. Try a different topic.`,
+        });
+      }
+      return;
+    }
+
+    hideStatus(els.status);
+    const visibleItems = filtered.slice(0, state.visibleCount);
+    const total = els.onlyReadable && els.onlyReadable.checked
+      ? filtered.length
+      : (Number.isInteger(state.totalFound) && state.totalFound >= filtered.length ? state.totalFound : filtered.length);
+
+    els.resultsCount.textContent = `${visibleItems.length} of ${total.toLocaleString()} books shown`;
+
+    const fragment = document.createDocumentFragment();
+    for (const book of visibleItems) {
+      fragment.appendChild(createBookCard(book));
+    }
+    els.results.replaceChildren(fragment);
+
+    const remaining = filtered.length - visibleItems.length;
+    els.showMoreBtn.hidden = remaining <= 0;
+    if (remaining > 0) {
+      els.showMoreBtn.textContent = `Show more (${remaining} left)`;
+    }
+  }
+
+
    async function searchBooks(params) {
     if (!els.results) return;
     state.lastSearchParams = params;
