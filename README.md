@@ -54,7 +54,7 @@ webka 2 mid/
   - Recalculates the daily reading target whenever page progress changes on the active book.
   - Lets students copy the schedule or download a **`studyshelf-reading-plan.ics`** calendar file.
 - **Recommend a Resource & Classmate Feed (`#recommend-form`, `#recommendations-list`):**
-  - Client-side validation (`event.preventDefault()`, required checks, email format, minimum 20-character reason) with inline error messages and `aria-describedby` / `aria-invalid`.
+  - Client-side validation (`event.preventDefault()`, required checks, email format, minimum 30-character reason) with inline error messages and `aria-describedby` / `aria-invalid`.
   - Persists recommendations in `localStorage`, shows a **Classmate Recommendations** board filterable by course, supports **Helpful** upvotes, and includes a **Find book** button.
 
 ## 5. REST APIs Used (No Secrets / No API Keys Required)

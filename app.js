@@ -1643,7 +1643,7 @@ function syncActiveTopicChip(activeTopic) {
         errorEl: els.reasonError,
         validate: (val) => {
           const len = val.trim().length;
-          return len < 20 ? `Please write at least 20 characters (${len}/20).` : "";
+          return len < 30 ? `Please write at least 30 characters (${len}/30).` : "";
         },
       },
     ];
