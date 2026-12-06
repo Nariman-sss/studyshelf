@@ -2,7 +2,7 @@
 
 **Course:** PED 379 — Web Programming  
 **Assignment:** Midterm 2 Project  
-**Canva Design Reference:** [StudyShelf2 — Study Resource Hub Design](https://canva.link/7dvz2f9qcdyai5u)  
+**Canva Design Reference:** [StudyShelf2 — Study Resource Hub Design](https://canva.link/22imrw2ybnr5vxg)  
 **Live Application Link:** `[Add GitHub Pages / deployed URL before submission]`  
 **GitHub Repository:** `[Add public GitHub repository URL before submission]`
 
