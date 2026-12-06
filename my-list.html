@@ -1,0 +1,70 @@
+<!--
+  Student Names: Shukirbek Omar, Takhmina, Nariman
+  Student IDs: 240116039, 240116063, 240116016
+  Course: PED 379 — Web Programming
+  Section: [Section number]
+  Assignment: Midterm 2 Project
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Manage your StudyShelf reading list, track pages read, and build a daily reading plan before your exam.">
+  <title>StudyShelf — My Reading List &amp; Plan</title>
+  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">StudyShelf</a>
+      <nav aria-label="Main navigation">
+        <ul class="nav-list">
+          <li><a href="index.html">Search</a></li>
+          <li><a href="my-list.html" aria-current="page">My list <span id="nav-list-count" class="nav-count" hidden>0</span></a></li>
+          <li><a href="recommend.html">Recommend</a></li>
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="container section page-intro" aria-labelledby="page-title">
+      <h1 id="page-title">My Reading List &amp; Study Plan</h1>
+      <p class="lead">Track your reading progress, update pages read, and calculate a daily target before your exam.</p>
+    </section>
+
+    <!-- Reading list and reading plan -->
+    <div class="container section two-col">
+      <section id="my-list" aria-labelledby="list-title">
+        <h2 id="list-title">My Reading List</h2>
+        <p class="muted">Saved on this device</p>
+
+        <div id="list-filters" class="filter-tabs" role="group" aria-label="Filter reading list">
+          <button type="button" class="filter-tab is-active" data-filter="all" aria-pressed="true">All (0)</button>
+          <button type="button" class="filter-tab" data-filter="reading" aria-pressed="false">Reading (0)</button>
+          <button type="button" class="filter-tab" data-filter="read" aria-pressed="false">Read (0)</button>
+        </div>
+
+        <p id="list-empty" class="empty-note">No saved books yet. <a href="index.html">Search books</a> and press Save to add them here.</p>
+        <ul id="reading-list" class="reading-list"></ul>
+      </section>
+
+  <!-- Reading Plan section: Nariman adds it here -->
+
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>StudyShelf · PED 379 Web Programming · Midterm 2 · Book data from Open Library</p>
+    </div>
+  </footer>
+</body>
+</html>
