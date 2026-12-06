@@ -661,7 +661,99 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     syncAllSaveButtons();
     renderPlanBookOptions();
   }
-  
+  function renderReadingList() {
+    if (!els.readingList || !els.listEmpty) return;
+    updateFilterTabsUI();
+
+    if (state.readingList.length === 0) {
+      els.listEmpty.replaceChildren();
+      els.listEmpty.append("No saved books yet. ");
+      const searchLink = document.createElement("a");
+      searchLink.href = "index.html";
+      searchLink.textContent = "Search books";
+      els.listEmpty.appendChild(searchLink);
+      els.listEmpty.append(" and press Save to add them here.");
+      els.listEmpty.hidden = false;
+      els.readingList.replaceChildren();
+      return;
+    }
+
+    const filtered = state.readingList.filter((book) => {
+      if (state.listFilter === "all") return true;
+      return book.status === state.listFilter;
+    });
+
+    if (filtered.length === 0) {
+      const label = state.listFilter === "read" ? "Read" : "Reading";
+      els.listEmpty.textContent = `No books in “${label}” yet.`;
+      els.listEmpty.hidden = false;
+      els.readingList.replaceChildren();
+      return;
+    }
+
+    els.listEmpty.hidden = true;
+    const fragment = document.createDocumentFragment();
+
+    filtered.forEach((book, index) => {
+      const item = document.createElement("li");
+      item.className = "reading-item";
+
+      const top = document.createElement("div");
+      top.className = "reading-item-top";
+
+      const info = document.createElement("div");
+      info.className = "reading-info";
+
+      const titleEl = document.createElement("strong");
+      titleEl.textContent = book.title;
+      info.appendChild(titleEl);
+
+      const authorEl = document.createElement("div");
+      authorEl.className = "muted";
+      authorEl.textContent = book.author;
+      info.appendChild(authorEl);
+
+      const actions = document.createElement("div");
+      actions.className = "reading-actions";
+
+      const isRead = book.status === "read";
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = isRead ? "Read" : "Reading";
+      actions.appendChild(tag);
+
+      if (book.iaId && els.bookModal) {
+        const readBtn = document.createElement("button");
+        readBtn.type = "button";
+        readBtn.className = "btn-secondary";
+        readBtn.textContent = "Open";
+        readBtn.addEventListener("click", () => openBookModal(book, readBtn));
+        actions.appendChild(readBtn);
+      }
+
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "btn-secondary";
+      toggleBtn.textContent = isRead ? "Mark as reading" : "Mark as read";
+      toggleBtn.addEventListener("click", () => toggleBookReadStatus(book.key));
+      actions.appendChild(toggleBtn);
+
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "btn-secondary";
+      removeBtn.textContent = "Remove";
+      removeBtn.addEventListener("click", () => removeBookFromList(book.key));
+      actions.appendChild(removeBtn);
+
+      top.appendChild(info);
+      top.appendChild(actions);
+      item.appendChild(top);
+      item.appendChild(createReadingProgressSection(book, index));
+      fragment.appendChild(item);
+    });
+
+    els.readingList.replaceChildren(fragment);
+  }
   // ===== ZONE 4: BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
   // ===== ZONE 5 — READING PLAN CALCULATOR & .ICS EXPORT =====
   // Owner: Nariman
