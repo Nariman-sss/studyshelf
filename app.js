@@ -619,12 +619,87 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
   }
   // ===== ZONE 4: BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
   // ===== ZONE 5: READING PLAN CALCULATOR & .ICS EXPORT =====
-  // ===== ZONE 6: RECOMMEND FORM & CLASSMATE RECOMMENDATIONS =====
+  // ===== ZONE 6 — RECOMMEND FORM & CLASSMATE RECOMMENDATIONS =====
+  // Owner: Nariman
+
+  function toggleHelpfulRecommendation(recId) {
+    const target = state.recommendations.find((item) => item.id === recId);
+    if (!target) return;
+    target.helpfulByUser = !target.helpfulByUser;
+    target.helpfulCount = Math.max(0, target.helpfulCount + (target.helpfulByUser ? 1 : -1));
+    saveToStorage(STORAGE_KEYS.recommendations, state.recommendations);
+    renderRecommendations();
+  }
+
+  function renderRecommendations() {
+    if (!els.recommendationsList) return;
+    const courseFilter = els.recCourseFilter ? els.recCourseFilter.value : "";
+    const filtered = state.recommendations.filter((rec) => !courseFilter || rec.course === courseFilter);
+
+    if (filtered.length === 0) {
+      const emptyNote = document.createElement("p");
+      emptyNote.className = "empty-note";
+      emptyNote.textContent = "No recommendations for this course yet. Be the first to add one above!";
+      els.recommendationsList.replaceChildren(emptyNote);
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    for (const rec of filtered) {
+      const card = document.createElement("article");
+      card.className = "rec-card";
+
+      const top = document.createElement("div");
+      top.className = "rec-card-top";
+
+      const titleEl = document.createElement("h3");
+      titleEl.textContent = rec.title;
+      top.appendChild(titleEl);
+      top.appendChild(createBadge(rec.course));
+      card.appendChild(top);
+
+      const reasonEl = document.createElement("p");
+      reasonEl.className = "rec-card-reason";
+      reasonEl.textContent = rec.reason;
+      card.appendChild(reasonEl);
+
+      const metaEl = document.createElement("p");
+      metaEl.className = "rec-card-meta";
+      metaEl.textContent = `Recommended by ${rec.name}`;
+      card.appendChild(metaEl);
+
+      const footer = document.createElement("div");
+      footer.className = "rec-card-footer";
+
+      const helpfulBtn = document.createElement("button");
+      helpfulBtn.type = "button";
+      helpfulBtn.className = rec.helpfulByUser ? "btn-secondary is-saved" : "btn-secondary";
+      helpfulBtn.setAttribute("aria-pressed", String(rec.helpfulByUser));
+      helpfulBtn.textContent = `Helpful (${rec.helpfulCount})`;
+      helpfulBtn.addEventListener("click", () => toggleHelpfulRecommendation(rec.id));
+      footer.appendChild(helpfulBtn);
+
+      const findBtn = document.createElement("a");
+      findBtn.className = "btn-secondary inline-action";
+      findBtn.href = `index.html?q=${encodeURIComponent(rec.title)}`;
+      findBtn.textContent = "Find book";
+      footer.appendChild(findBtn);
+
+      card.appendChild(footer);
+      fragment.appendChild(card);
+    }
+
+    els.recommendationsList.replaceChildren(fragment);
+  }
+
 
   function init() {
     // Omar: search wiring
     // Takhmina: nav counter, modal and list wiring
     // Nariman: plan and recommend wiring
+    if (els.recommendForm || els.recommendationsList) {
+      renderRecommendations();
+    }
   }
 
   if (document.readyState === 'loading') {
