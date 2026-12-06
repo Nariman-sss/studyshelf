@@ -55,7 +55,37 @@
         <ul id="reading-list" class="reading-list"></ul>
       </section>
 
-  <!-- Reading Plan section: Nariman adds it here -->
+      <section id="plan" aria-labelledby="plan-title">
+        <form id="plan-form" class="panel" novalidate>
+          <h2 id="plan-title">Reading Plan</h2>
+          <div class="field">
+            <label for="plan-book">Book</label>
+            <select id="plan-book" name="book" aria-describedby="plan-book-error"></select>
+            <p id="plan-book-error" class="field-error" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="plan-pages">Number of pages</label>
+            <input id="plan-pages" name="pages" type="number" min="1" placeholder="Filled in when the book has it" aria-describedby="plan-pages-error">
+            <p id="plan-pages-error" class="field-error" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="exam">Exam date</label>
+            <input id="exam" name="exam" type="date" aria-describedby="exam-error">
+            <p id="exam-error" class="field-error" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="minutes">Minutes per day</label>
+            <input id="minutes" name="minutes" type="number" min="5" max="300" value="30" aria-describedby="minutes-error">
+            <p id="minutes-error" class="field-error" aria-live="polite"></p>
+          </div>
+          <button class="btn" type="submit">Make my plan</button>
+          <div id="plan-result" class="alert alert--success" role="status" aria-live="polite" hidden></div>
+          <div id="plan-actions" class="plan-actions" hidden>
+            <button id="copy-plan-btn" type="button" class="btn-secondary">Copy schedule</button>
+            <button id="download-ics-btn" type="button" class="btn-secondary">Download .ics</button>
+          </div>
+        </form>
+      </section>
 
     </div>
     <!-- Book details and in-portal reader modal -->

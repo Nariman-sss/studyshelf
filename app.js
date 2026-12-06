@@ -618,13 +618,497 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     els.navListCount.hidden = count === 0;
   }
   // ===== ZONE 4: BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
-  // ===== ZONE 5: READING PLAN CALCULATOR & .ICS EXPORT =====
-  // ===== ZONE 6: RECOMMEND FORM & CLASSMATE RECOMMENDATIONS =====
+  // ===== ZONE 5 — READING PLAN CALCULATOR & .ICS EXPORT =====
+  // Owner: Nariman
+
+  function parseLocalDate(dateString) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) return null;
+    const [year, month, day] = dateString.split("-").map(Number);
+    const parsed = new Date(year, month - 1, day);
+    if (
+      parsed.getFullYear() !== year ||
+      parsed.getMonth() !== month - 1 ||
+      parsed.getDate() !== day
+    ) {
+      return null;
+    }
+    return parsed;
+  }
+
+  function getDaysUntil(dateString) {
+    const target = parseLocalDate(dateString);
+    if (!target) return null;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((target.getTime() - today.getTime()) / 86400000);
+  }
+
+  function formatLocalIsoDate(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function computeAndDisplayPlan(book, totalPages, daysLeft, minutesBudget) {
+    if (!els.planResult || !els.planActions) return;
+    const savedBook = state.readingList.find((item) => item.key === book.key);
+    const pagesRead = savedBook ? Math.min(savedBook.pagesRead || 0, totalPages) : 0;
+    const remainingPages = Math.max(0, totalPages - pagesRead);
+
+    if (remainingPages === 0) {
+      state.currentPlan = null;
+      els.planResult.textContent = `You’ve already finished all ${totalPages} pages of “${book.title}”!`;
+      els.planResult.hidden = false;
+      els.planActions.hidden = true;
+      return;
+    }
+
+    const pagesPerDay = Math.ceil(remainingPages / daysLeft);
+    const estimatedMinutes = pagesPerDay * MINUTES_PER_PAGE;
+    const pageUnit = pagesPerDay === 1 ? "page" : "pages";
+    const dayUnit = daysLeft === 1 ? "day" : "days";
+
+    const progressContext = pagesRead > 0
+      ? `${remainingPages} of ${totalPages} pages left over ${daysLeft} ${dayUnit}`
+      : `${totalPages} pages over ${daysLeft} ${dayUnit}`;
+
+    const paceNote = estimatedMinutes > minutesBudget
+      ? `(${progressContext}, ~${estimatedMinutes} min/day — consider raising your ${minutesBudget} min/day target).`
+      : `(${progressContext}, ~${estimatedMinutes} min/day — fits your ${minutesBudget} min/day goal).`;
+
+    const summaryText = `Read ${pagesPerDay} ${pageUnit} a day to finish “${book.title}” before your exam. ${paceNote}`;
+
+    state.currentPlan = {
+      bookKey: book.key,
+      bookTitle: book.title,
+      totalPages,
+      pagesRead,
+      remainingPages,
+      pagesPerDay,
+      estimatedMinutes,
+      daysLeft,
+      examDate: els.exam.value,
+      summaryText,
+    };
+
+    els.planResult.textContent = summaryText;
+    els.planResult.hidden = false;
+    els.planActions.hidden = false;
+  }
+
+  function appendBookOptions(container, books) {
+    for (const book of books) {
+      const option = document.createElement("option");
+      option.value = book.key;
+      option.textContent = book.pages ? `${book.title} (${book.pages} pages)` : book.title;
+      container.appendChild(option);
+    }
+  }
+
+  function hidePlanOutput() {
+    if (els.planResult) els.planResult.hidden = true;
+    if (els.planActions) els.planActions.hidden = true;
+    state.currentPlan = null;
+  }
+
+  function syncPlanPagesForBook(bookKey) {
+    if (!els.planPages || bookKey === state.selectedPlanBookKey) return;
+    state.selectedPlanBookKey = bookKey;
+    hidePlanOutput();
+
+    const book = findBookByKey(bookKey);
+    if (book && book.pages) {
+      els.planPages.value = String(book.pages);
+      setFieldError(els.planPages, els.planPagesError, "");
+    } else {
+      els.planPages.value = "";
+    }
+  }
+
+  function renderPlanBookOptions() {
+    if (!els.planBook) return;
+    const previousKey = els.planBook.value;
+    const savedKeys = new Set(state.readingList.map((b) => b.key));
+    const extraSearchBooks = state.searchResults.filter((b) => !savedKeys.has(b.key));
+
+    els.planBook.replaceChildren();
+
+    if (state.readingList.length === 0 && extraSearchBooks.length === 0) {
+      const emptyOption = document.createElement("option");
+      emptyOption.value = "";
+      emptyOption.textContent = "Search or save a book first";
+      els.planBook.appendChild(emptyOption);
+      state.selectedPlanBookKey = "";
+      return;
+    }
+
+    if (state.readingList.length > 0 && extraSearchBooks.length > 0) {
+      const savedGroup = document.createElement("optgroup");
+      savedGroup.label = "My Reading List";
+      appendBookOptions(savedGroup, state.readingList);
+
+      const searchGroup = document.createElement("optgroup");
+      searchGroup.label = "Recent Search Results";
+      appendBookOptions(searchGroup, extraSearchBooks);
+
+      els.planBook.appendChild(savedGroup);
+      els.planBook.appendChild(searchGroup);
+    } else if (state.readingList.length > 0) {
+      appendBookOptions(els.planBook, state.readingList);
+    } else {
+      appendBookOptions(els.planBook, extraSearchBooks);
+    }
+
+    const availableBooks = [...state.readingList, ...extraSearchBooks];
+    const hasPrevious = availableBooks.some((b) => b.key === previousKey);
+    els.planBook.value = hasPrevious ? previousKey : availableBooks[0].key;
+    syncPlanPagesForBook(els.planBook.value);
+    setFieldError(els.planBook, els.planBookError, "");
+  }
+
+  function recalculatePlanIfActive(updatedBookKey) {
+    if (!els.planForm || !state.currentPlan || state.currentPlan.bookKey !== updatedBookKey) return;
+    const book = findBookByKey(updatedBookKey);
+    const totalPages = Math.ceil(Number(els.planPages.value));
+    const daysLeft = getDaysUntil(els.exam.value);
+    const minutesBudget = Math.round(Number(els.minutes.value));
+    if (!book || !Number.isFinite(totalPages) || totalPages < 1 || !daysLeft || daysLeft < 1) return;
+    computeAndDisplayPlan(book, totalPages, daysLeft, minutesBudget);
+  }
+
+  function escapeIcsText(text) {
+    return String(text)
+      .replace(/\\/g, "\\\\")
+      .replace(/\n/g, "\\n")
+      .replace(/,/g, "\\,")
+      .replace(/;/g, "\\;");
+  }
+
+  function formatIcsLocalDateTime(date, hour, minute) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    const hh = String(hour).padStart(2, "0");
+    const mm = String(minute).padStart(2, "0");
+    return `${y}${m}${d}T${hh}${mm}00`;
+  }
+
+  function formatIcsUtcStamp(date) {
+    return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  }
+
+  function buildIcsContent(plan) {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const durationMinutes = Math.max(10, Math.min(plan.estimatedMinutes, 240));
+    const uid = `studyshelf-${Date.now()}@ped379.local`;
+
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//StudyShelf//PED 379 Reading Plan//EN",
+      "CALSCALE:GREGORIAN",
+      "BEGIN:VEVENT",
+      `UID:${uid}`,
+      `DTSTAMP:${formatIcsUtcStamp(now)}`,
+      `DTSTART:${formatIcsLocalDateTime(start, 19, 0)}`,
+      `DURATION:PT${durationMinutes}M`,
+      `RRULE:FREQ=DAILY;COUNT=${plan.daysLeft}`,
+      `SUMMARY:${escapeIcsText(`Read ${plan.bookTitle} (${plan.pagesPerDay} pages)`)}`,
+      `DESCRIPTION:${escapeIcsText(plan.summaryText)}`,
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ];
+    return `${lines.join("\r\n")}\r\n`;
+  }
+
+  function downloadPlanIcs() {
+    if (!state.currentPlan) return;
+    const icsData = buildIcsContent(state.currentPlan);
+    const blob = new Blob([icsData], { type: "text/calendar;charset=utf-8" });
+    const blobUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    link.download = "studyshelf-reading-plan.ics";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+  }
+
+  async function copyPlanSchedule() {
+    if (!state.currentPlan || !els.copyPlanBtn) return;
+    const text = `${state.currentPlan.summaryText} Exam date: ${state.currentPlan.examDate}.`;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error("Clipboard API unavailable");
+      }
+    } catch {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      temp.setAttribute("readonly", "");
+      temp.className = "sr-only";
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand("copy");
+      temp.remove();
+    }
+
+    const originalText = els.copyPlanBtn.textContent;
+    els.copyPlanBtn.textContent = "Copied!";
+    window.setTimeout(() => {
+      els.copyPlanBtn.textContent = originalText;
+    }, 1800);
+  }
+
+  function setupPlanForm() {
+    if (!els.planForm) return;
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    els.exam.min = formatLocalIsoDate(tomorrow);
+
+    const planRules = [
+      {
+        input: els.planBook,
+        errorEl: els.planBookError,
+        validate: (val) => (!val || !findBookByKey(val) ? "Please select a book." : ""),
+      },
+      {
+        input: els.planPages,
+        errorEl: els.planPagesError,
+        validate: (val) => {
+          const pages = Number(val);
+          return !val.trim() || !Number.isFinite(pages) || pages < 1
+            ? "Enter the number of pages (at least 1)."
+            : "";
+        },
+      },
+      {
+        input: els.exam,
+        errorEl: els.examError,
+        validate: (val) => {
+          if (!val) return "Please choose your exam date.";
+          const days = getDaysUntil(val);
+          if (days === null || days < 1) return "Exam date must be after today.";
+          return "";
+        },
+      },
+      {
+        input: els.minutes,
+        errorEl: els.minutesError,
+        validate: (val) => {
+          const mins = Number(val);
+          return !val.trim() || !Number.isFinite(mins) || mins < 5 || mins > 300
+            ? "Enter between 5 and 300 minutes per day."
+            : "";
+        },
+      },
+    ];
+
+    bindLiveErrorClear(planRules);
+
+    els.planBook.addEventListener("change", () => {
+      syncPlanPagesForBook(els.planBook.value);
+    });
+
+    els.planForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      hidePlanOutput();
+      if (!validateFields(planRules)) return;
+
+      const book = findBookByKey(els.planBook.value);
+      const totalPages = Math.ceil(Number(els.planPages.value));
+      const daysLeft = getDaysUntil(els.exam.value);
+      const minutesBudget = Math.round(Number(els.minutes.value));
+
+      const savedBook = state.readingList.find((item) => item.key === book.key);
+      if (savedBook && !savedBook.pages) {
+        savedBook.pages = totalPages;
+        savedBook.pagesRead = Math.min(savedBook.pagesRead || 0, totalPages);
+        if (savedBook.pagesRead >= totalPages) {
+          savedBook.status = "read";
+        }
+        saveToStorage(STORAGE_KEYS.readingList, state.readingList);
+        renderReadingList();
+        renderPlanBookOptions();
+      }
+
+      computeAndDisplayPlan(book, totalPages, daysLeft, minutesBudget);
+    });
+
+    els.copyPlanBtn.addEventListener("click", copyPlanSchedule);
+    els.downloadIcsBtn.addEventListener("click", downloadPlanIcs);
+  }
+
+  // ===== ZONE 6 — RECOMMEND FORM & CLASSMATE RECOMMENDATIONS =====
+  // Owner: Nariman
+
+  function toggleHelpfulRecommendation(recId) {
+    const target = state.recommendations.find((item) => item.id === recId);
+    if (!target) return;
+    target.helpfulByUser = !target.helpfulByUser;
+    target.helpfulCount = Math.max(0, target.helpfulCount + (target.helpfulByUser ? 1 : -1));
+    saveToStorage(STORAGE_KEYS.recommendations, state.recommendations);
+    renderRecommendations();
+  }
+
+  function renderRecommendations() {
+    if (!els.recommendationsList) return;
+    const courseFilter = els.recCourseFilter ? els.recCourseFilter.value : "";
+    const filtered = state.recommendations.filter((rec) => !courseFilter || rec.course === courseFilter);
+
+    if (filtered.length === 0) {
+      const emptyNote = document.createElement("p");
+      emptyNote.className = "empty-note";
+      emptyNote.textContent = "No recommendations for this course yet. Be the first to add one above!";
+      els.recommendationsList.replaceChildren(emptyNote);
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    for (const rec of filtered) {
+      const card = document.createElement("article");
+      card.className = "rec-card";
+
+      const top = document.createElement("div");
+      top.className = "rec-card-top";
+
+      const titleEl = document.createElement("h3");
+      titleEl.textContent = rec.title;
+      top.appendChild(titleEl);
+      top.appendChild(createBadge(rec.course));
+      card.appendChild(top);
+
+      const reasonEl = document.createElement("p");
+      reasonEl.className = "rec-card-reason";
+      reasonEl.textContent = rec.reason;
+      card.appendChild(reasonEl);
+
+      const metaEl = document.createElement("p");
+      metaEl.className = "rec-card-meta";
+      metaEl.textContent = `Recommended by ${rec.name}`;
+      card.appendChild(metaEl);
+
+      const footer = document.createElement("div");
+      footer.className = "rec-card-footer";
+
+      const helpfulBtn = document.createElement("button");
+      helpfulBtn.type = "button";
+      helpfulBtn.className = rec.helpfulByUser ? "btn-secondary is-saved" : "btn-secondary";
+      helpfulBtn.setAttribute("aria-pressed", String(rec.helpfulByUser));
+      helpfulBtn.textContent = `Helpful (${rec.helpfulCount})`;
+      helpfulBtn.addEventListener("click", () => toggleHelpfulRecommendation(rec.id));
+      footer.appendChild(helpfulBtn);
+
+      const findBtn = document.createElement("a");
+      findBtn.className = "btn-secondary inline-action";
+      findBtn.href = `index.html?q=${encodeURIComponent(rec.title)}`;
+      findBtn.textContent = "Find book";
+      footer.appendChild(findBtn);
+
+      card.appendChild(footer);
+      fragment.appendChild(card);
+    }
+
+    els.recommendationsList.replaceChildren(fragment);
+  }
+
+  function setupRecommendForm() {
+    if (!els.recommendForm) return;
+    const prefillTitle = new URLSearchParams(window.location.search).get("book");
+    if (prefillTitle && prefillTitle.trim()) {
+      els.title.value = prefillTitle.trim();
+      els.name.focus();
+    }
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const recommendRules = [
+      {
+        input: els.name,
+        errorEl: els.nameError,
+        validate: (val) => (val.trim().length < 2 ? "Please enter your full name." : ""),
+      },
+      {
+        input: els.email,
+        errorEl: els.emailError,
+        validate: (val) => (!emailPattern.test(val.trim())
+          ? "Enter a valid email, like name@example.com"
+          : ""),
+      },
+      {
+        input: els.title,
+        errorEl: els.titleError,
+        validate: (val) => (!val.trim() ? "Please enter a book title." : ""),
+      },
+      {
+        input: els.course,
+        errorEl: els.courseError,
+        validate: (val) => (!val ? "Please choose a course." : ""),
+      },
+      {
+        input: els.reason,
+        errorEl: els.reasonError,
+        validate: (val) => {
+          const len = val.trim().length;
+          return len < 20 ? `Please write at least 20 characters (${len}/20).` : "";
+        },
+      },
+    ];
+
+    bindLiveErrorClear(recommendRules);
+
+    els.recommendForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      els.formSuccess.hidden = true;
+      if (!validateFields(recommendRules)) return;
+
+      const submission = {
+        id: `rec-${Date.now()}`,
+        name: els.name.value.trim(),
+        email: els.email.value.trim(),
+        title: els.title.value.trim(),
+        course: els.course.value,
+        reason: els.reason.value.trim(),
+        helpfulCount: 1,
+        helpfulByUser: true,
+        submittedAt: new Date().toISOString(),
+      };
+
+      state.recommendations.unshift(submission);
+      saveToStorage(STORAGE_KEYS.recommendations, state.recommendations);
+      renderRecommendations();
+
+      els.recommendForm.reset();
+      for (const { input, errorEl } of recommendRules) {
+        setFieldError(input, errorEl, "");
+      }
+
+      els.formSuccess.textContent =
+        `Thank you! Your recommendation for “${submission.title}” (${submission.course}) was received.`;
+      els.formSuccess.hidden = false;
+    });
+
+    if (els.recCourseFilter) {
+      els.recCourseFilter.addEventListener("change", renderRecommendations);
+    }
+  }
+
 
   function init() {
     // Omar: search wiring
     // Takhmina: nav counter, modal and list wiring
     // Nariman: plan and recommend wiring
+    if (els.recommendForm || els.recommendationsList) {
+      renderRecommendations();
+      setupRecommendForm();
+    }
+    if (els.planForm) {
+      renderPlanBookOptions();
+      setupPlanForm();
+    }
   }
 
   if (document.readyState === 'loading') {
