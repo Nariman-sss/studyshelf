@@ -34,6 +34,40 @@ webka 2 mid/
     └── images/
         └── favicon.svg # Custom StudyShelf SVG emblem/favicon
 ```
+
+## 4. Features Summary
+
+- **Book Search & Filters (`#search-form`):** Search books via Open Library by topic/title, subject (`programming`, `mathematics`, `science`, `history`, `education`), and language (`eng`, `rus`, `kaz`), plus one-click **Quick Topics** chips.
+- **Loading, Empty, Success & Error States (`#status`):** Live feedback with a spinner while loading, a helpful message on empty results, and a retry button if the API fails. Requests time out after 10 seconds via `AbortController`.
+- **Client-Side Sorting & Incremental Display (`#sort-results`, `#show-more-btn`):** Sort fetched books by relevance, portal readability, publication year (newest or oldest), or title. Four books are shown first, and **Show more** reveals four more each click.
+- **In-Portal Book Reader & Details Modal (`<dialog id="book-modal">`):**
+  - Shows book availability (`Free in portal`, `Preview / Borrow`, or `Catalog entry`), description, up to 6 subject tags, and up to 4 external resource links from the Open Library Works API.
+  - Embeds the **Internet Archive BookReader** (`https://archive.org/embed/<iaId>`) inside the modal whenever an Internet Archive identifier (`ia`) is available, with direct links to Archive.org and Open Library.
+  - Only `http:` and `https:` links are rendered.
+  - **Recommend this book** opens `recommend.html?book=<title>` so the recommendation form is pre-filled with the selected book.
+- **My Reading List with Progress & Filters (`#my-list`):**
+  - Filter tabs (`All`, `Reading`, `Read`) with live counters.
+  - Save/remove books and toggle `Reading` / `Read` status, persisted in `localStorage`.
+  - Track pages read with a numeric input, a `+20 pp` quick button, and a semantic `<progress>` bar.
+- **Dynamic Reading Plan & `.ics` Calendar Export (`#plan-form`):**
+  - Auto-fills `number_of_pages_median` from Open Library when available and deducts `pagesRead` from total pages.
+  - Recalculates the daily reading target whenever page progress changes on the active book.
+  - Lets students copy the schedule or download a **`studyshelf-reading-plan.ics`** calendar file.
+- **Recommend a Resource & Classmate Feed (`#recommend-form`, `#recommendations-list`):**
+  - Client-side validation (`event.preventDefault()`, required checks, email format, minimum 20-character reason) with inline error messages and `aria-describedby` / `aria-invalid`.
+  - Persists recommendations in `localStorage`, shows a **Classmate Recommendations** board filterable by course, supports **Helpful** upvotes, and includes a **Find book** button.
+
+## 5. REST APIs Used (No Secrets / No API Keys Required)
+
+1. **Open Library Search API**  
+   `GET https://openlibrary.org/search.json?q=...&limit=12&fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median,ia,ebook_access,public_scan_b,has_fulltext`
+2. **Open Library Works API**  
+   `GET https://openlibrary.org/works/<work_id>.json` — retrieves the description, subjects, and external links for the details modal.
+3. **Open Library Covers API**  
+   `https://covers.openlibrary.org/b/id/<cover_i>-L.jpg?default=false` — displays covers with a fallback to styled placeholder covers.
+4. **Internet Archive BookReader Embed**  
+   `https://archive.org/embed/<ia_id>` — renders public-domain books inside the modal and gives previews for borrowable titles (full borrowing needs a free Open Library / Internet Archive sign-in).
+
 ## 6. Setup & Running on This or Other Devices
 
 No build tools, package managers, or API keys are required.

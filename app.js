@@ -897,8 +897,8 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     const addTenBtn = document.createElement("button");
     addTenBtn.type = "button";
     addTenBtn.className = "btn-mini";
-    addTenBtn.textContent = "+10 pp";
-    addTenBtn.addEventListener("click", () => updateBookProgress(book.key, book.pagesRead + 10));
+    addTenBtn.textContent = "+20 pp";
+    addTenBtn.addEventListener("click", () => updateBookProgress(book.key, book.pagesRead + 20));
     controls.appendChild(addTenBtn);
 
     if (!book.pages && els.planForm) {
