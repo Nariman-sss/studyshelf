@@ -260,6 +260,15 @@
   // fetch + async/await + AbortController, loading/success/empty/error states, book cards, sorting, Show more, quick-topic chips.
   // ======================================================================
   // 
+
+ function pickCoverToneClass(title) {
+    let hash = 0;
+    for (let i = 0; i < title.length; i += 1) {
+      hash = (hash * 31 + title.charCodeAt(i)) >>> 0;
+    }
+    return `cover-tone-${hash % COVER_TONE_COUNT}`;
+  }
+
   function resolveEbookAccess(doc) {
     if (doc.ebook_access === "public" || doc.public_scan_b === true) return "public";
     if (doc.ebook_access === "borrowable") return "borrowable";
@@ -341,6 +350,96 @@ function showStatus(box, { type, heading, message, showRetry = false }) {
     box.replaceChildren();
   }
 
+
+  function createBadge(text, extraClass = "") {
+    const badge = document.createElement("span");
+    badge.className = extraClass ? `badge ${extraClass}` : "badge";
+    badge.textContent = text;
+    return badge;
+  }
+
+   function createAccessBadge(book) {
+    if (book.iaId && book.ebookAccess === "public") {
+      return createBadge("Free in portal", "badge--public");
+    }
+    if (book.iaId && book.ebookAccess === "borrowable") {
+      return createBadge("Preview / Borrow", "badge--borrow");
+    }
+    if (book.iaId) {
+      return createBadge("Readable preview", "badge--borrow");
+    }
+    return createBadge("Catalog entry", "badge--catalog");
+  }
+
+   function createPlaceholderCover(title) {
+    const placeholder = document.createElement("div");
+    placeholder.className = `book-cover--placeholder ${pickCoverToneClass(title)}`;
+    placeholder.textContent = title;
+    return placeholder;
+  }
+
+    function createBookCard(book) {
+    const card = document.createElement("article");
+    card.className = "book-card";
+
+    if (book.coverId) {
+      const img = document.createElement("img");
+      img.className = "book-cover";
+      img.src = `${OPEN_LIBRARY_COVER_URL}/${book.coverId}-L.jpg?default=false`;
+      img.alt = `Cover of ${book.title}`;
+      img.loading = "lazy";
+      img.addEventListener("error", () => {
+        img.replaceWith(createPlaceholderCover(book.title));
+      });
+      card.appendChild(img);
+    } else {
+      card.appendChild(createPlaceholderCover(book.title));
+    }
+
+    const body = document.createElement("div");
+    body.className = "book-body";
+
+    const titleEl = document.createElement("h3");
+    titleEl.textContent = book.title;
+    body.appendChild(titleEl);
+
+    const authorEl = document.createElement("p");
+    authorEl.className = "book-author";
+    authorEl.textContent = book.author;
+    body.appendChild(authorEl);
+
+    const badgeRow = document.createElement("div");
+    badgeRow.className = "badge-row";
+    if (book.year) {
+      badgeRow.appendChild(createBadge(String(book.year)));
+    }
+    badgeRow.appendChild(createAccessBadge(book));
+    body.appendChild(badgeRow);
+
+    const actions = document.createElement("div");
+    actions.className = "card-actions";
+
+    const openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.className = book.iaId ? "btn-secondary btn-primary-soft" : "btn-secondary";
+    openBtn.textContent = book.iaId ? "Read now" : "Details";
+    openBtn.addEventListener("click", () => openBookModal(book, openBtn));
+    actions.appendChild(openBtn);
+
+    const saved = isBookSaved(book.key);
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.className = saved ? "btn-secondary is-saved" : "btn-secondary";
+    saveBtn.dataset.saveKey = book.key;
+    saveBtn.setAttribute("aria-pressed", String(saved));
+    saveBtn.textContent = saved ? "Saved" : "Save";
+    saveBtn.addEventListener("click", () => toggleSaveBook(book));
+    actions.appendChild(saveBtn);
+
+    body.appendChild(actions);
+    card.appendChild(body);
+    return card;
+  }
 
    async function searchBooks(params) {
     if (!els.results) return;
