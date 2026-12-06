@@ -56,7 +56,33 @@
   }
 
   // ===== ZONE 2: SEARCH, BOOK CARDS & OPEN LIBRARY SEARCH API =====
-  // ===== ZONE 3: LOCAL STORAGE, MY READING LIST & PAGE PROGRESS =====
+  // ===== ZONE 3 — LOCAL STORAGE, MY READING LIST & PAGE PROGRESS =====
+  // Owner: Takhmina
+    function loadFromStorage(key, fallback) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveToStorage(key, value) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Ignore storage quota or private-mode errors so UI stays responsive.
+    }
+  }
+
+  function updateNavListCount() {
+    if (!els.navListCount) return;
+    const count = state.readingList.length;
+    els.navListCount.textContent = String(count);
+    els.navListCount.hidden = count === 0;
+  }
   // ===== ZONE 4: BOOK DETAILS MODAL, WORKS API & IN-PORTAL READER =====
   // ===== ZONE 5: READING PLAN CALCULATOR & .ICS EXPORT =====
   // ===== ZONE 6: RECOMMEND FORM & CLASSMATE RECOMMENDATIONS =====
